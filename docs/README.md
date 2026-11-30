@@ -5,6 +5,10 @@ semantic area rather than by development number, so that a new reader can find t
 current architecture, the semantic contract, the governed runtime, and the
 development history without following a sequence of milestone identifiers.
 
+## Concepts
+
+- [`canonical-intro.md`](canonical-intro.md) — 「canonical」とは何か：平易な言葉による概念紹介（初めての読者向け）
+
 ## Primary Launch (SCM Ontology v0.1.0 / SCM OS Reference v0.1.0)
 
 The public launch surface is intentionally small and self-contained.
