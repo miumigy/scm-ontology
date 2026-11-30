@@ -7,7 +7,7 @@ development history without following a sequence of milestone identifiers.
 
 ## Concepts
 
-- [`canonical-intro.md`](canonical-intro.md) — 「canonical」とは何か：平易な言葉による概念紹介（初めての読者向け）
+- [`canonical-intro.ja.md`](canonical-intro.ja.md) — 「canonical」とは何か：平易な言葉による概念紹介（初めての読者向け）
 
 ## Primary Launch (SCM Ontology v0.1.0 / SCM OS Reference v0.1.0)
 
