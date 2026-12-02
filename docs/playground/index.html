@@ -514,6 +514,7 @@
 <script>
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return Math.round(n).toLocaleString(); }
+  function fmtq(n){ return fmt(n) + (LANG === 'en' ? ' pcs' : '個'); }
   function rnd(a, b){ return a + Math.random() * (b - a); }
   function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -758,8 +759,8 @@
       fire:function(){
         var s = pick(S.ship); s.eta += 1;
         logEvent({ origin:PLANTS[s.pi].key, lv:'warn', lvLabel:'WARN', canon:'ShipmentDelayed', impact:'小 / 中 / 小',
-          title:'輸送遅延 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便、到着予定 +1日（数量 ' + fmt(s.qty) + '）',
-          titleEn:'Shipment delay — ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment, arrival +1 day (qty ' + fmt(s.qty) + ')',
+          title:'輸送遅延 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便、到着予定 +1日（数量 ' + fmt(s.qty) + '個）',
+          titleEn:'Shipment delay — ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment, arrival +1 day (qty ' + fmt(s.qty) + ' units)',
           react:{
             a:{ 0:'transit', 1:'+1d', 2:'mid', 3:'回転悪化' },
             b:{ 0:'arrival', 1:'+1d 変更', 2:'bad', 3:'要・体制組直し' },
@@ -770,17 +771,17 @@
         if(rq > 0) startCoordination({
           origin:DCS[s.di].key, canon:'ShipmentDelayed → ReroutePlan',
           short:'輸送遅延（' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '）',
-          title:'輸送遅延 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便（数量 ' + fmt(s.qty) + '、到着 +1日）',
+          title:'輸送遅延 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便（数量 ' + fmt(s.qty) + '個、到着 +1日）',
           analysis:DCS[s.di].name + 'の引当可能は現行ペースで約' + dcov + '日分。遅延便の到着まで補充が細る',
           proposal:PLANTS[op].name + ' → ' + DCS[s.di].name + ' へ振替出荷 ' + fmt(rq) + '個（リードタイム ' + ETA[op][s.di] + '日）',
           execLabel:'振替出荷 ' + fmt(rq) + '個を手配（' + PLANTS[op].name + ' → ' + DCS[s.di].name + '）',
           shortEn:'Shipment delay (' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ')',
-          titleEn:'Shipment delay — ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment (qty ' + fmt(s.qty) + ', arrival +1 day)',
+          titleEn:'Shipment delay — ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment (qty ' + fmt(s.qty) + ' units, arrival +1 day)',
           analysisEn:DCS[s.di].nameEn + ' availability covers about ' + dcov + ' days at the current pace; replenishment thins until the delayed shipment arrives',
           proposalEn:'Reroute shipment of ' + fmt(rq) + ' units: ' + PLANTS[op].nameEn + ' → ' + DCS[s.di].nameEn + ' (lead time ' + ETA[op][s.di] + ' days)',
           execLabelEn:'Reroute arranged: ' + fmt(rq) + ' units (' + PLANTS[op].nameEn + ' → ' + DCS[s.di].nameEn + ')',
           dialogue:[
-            { who:'b', tag:'検知・共有', body:'「配車遅延」を検知。' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便が到着 +1日、数量 ' + fmt(s.qty) + '。基準形で全社に共有する。', loc:'配車遅延', can:'ShipmentDelayed', mean:'到着が予定より遅れる便がある' },
+            { who:'b', tag:'検知・共有', body:'「配車遅延」を検知。' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便が到着 +1日、数量 ' + fmt(s.qty) + '個。基準形で全社に共有する。', loc:'配車遅延', can:'ShipmentDelayed', mean:'到着が予定より遅れる便がある' },
             { who:'c', tag:'影響を回答', body:'受け取った。こちらの「棚カバー」で見ると ' + DCS[s.di].name + ' の引当可能は約' + dcov + '日分。遅延便が着くまで補充が細る。', loc:'棚カバー日数', can:'CoverageDays', mean:'今のペースで何日もつか' },
             { who:'a', tag:'対策を提案', body:'では当社から振替を提案する。' + PLANTS[op].name + ' → ' + DCS[s.di].name + ' へ ' + fmt(rq) + '個、リードタイム ' + ETA[op][s.di] + '日。自社語の「出荷可能数」の範囲内だ。', loc:'出荷可能数', can:'AvailableQuantity', mean:'いま出せる数量' },
             { who:'b', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'車両は手配できる。ただし同便の荷と競合するので、振替は ' + fmt(rq) + '個までが条件。それで合意する。', loc:'配車枠', can:'CapacityConstraint', mean:'運べる上限の条件' },
@@ -788,7 +789,7 @@
             { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'条件どおり ' + fmt(rq) + '個で確定。合意する。', loc:'生産残', can:'OnOrderQuantity', mean:'まだ作っていない受注分' }
           ],
           dialogueEn:[
-            { who:'b', tag:'検知・共有', body:'Detected a "delivery delay". The ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment arrives +1 day, quantity ' + fmt(s.qty) + '. Sharing with all companies in canonical form.', loc:'配車遅延', can:'ShipmentDelayed', mean:'A shipment arriving later than planned' },
+            { who:'b', tag:'検知・共有', body:'Detected a "delivery delay". The ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment arrives +1 day, quantity ' + fmt(s.qty) + ' units. Sharing with all companies in canonical form.', loc:'配車遅延', can:'ShipmentDelayed', mean:'A shipment arriving later than planned' },
             { who:'c', tag:'影響を回答', body:'Received. In our "shelf coverage" terms, ' + DCS[s.di].nameEn + ' has about ' + dcov + ' days of available stock. Replenishment will run thin until the delayed shipment arrives.', loc:'棚カバー日数', can:'CoverageDays', mean:'How many days the current pace can be sustained' },
             { who:'a', tag:'対策を提案', body:'We propose a reroute. ' + PLANTS[op].nameEn + ' → ' + DCS[s.di].nameEn + ', ' + fmt(rq) + ' units, lead time ' + ETA[op][s.di] + ' days. That is within our "shippable quantity".', loc:'出荷可能数', can:'AvailableQuantity', mean:'Quantity that can ship now' },
             { who:'b', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'We can arrange the vehicle. It competes with other loads on the same truck, so the condition is up to ' + fmt(rq) + ' units. Agreed on that basis.', loc:'配車枠', can:'CapacityConstraint', mean:'A cap on what can be carried' },
@@ -807,8 +808,8 @@
         var book = onHandDC(di) + 200;
         d.avail -= 200; S.disputed[di] = 200;
         logEvent({ origin:DCS[di].key, lv:'alert', lvLabel:'ALERT', canon:'InventoryDisputed(200)', impact:'小 / 中 / 小',
-          title:'棚卸差異の発生 — ' + DCS[di].name + '（帳簿 ' + fmt(book) + ' / 実数 ' + fmt(book - 200) + '、差異 200）',
-          titleEn:'Inventory discrepancy — ' + DCS[di].nameEn + ' (book ' + fmt(book) + ' / actual ' + fmt(book - 200) + ', difference 200)',
+          title:'棚卸差異の発生 — ' + DCS[di].name + '（帳簿 ' + fmt(book) + '個 / 実数 ' + fmt(book - 200) + '個、差異 200個）',
+          titleEn:'Inventory discrepancy — ' + DCS[di].nameEn + ' (book ' + fmt(book) + ' units / actual ' + fmt(book - 200) + ' units, difference 200 units)',
           react:{
             a:{ 0:'own', 1:'−200', 2:'mid', 3:'評価減' },
             b:{ 0:'onhand', 1:'−200', 2:'bad', 3:'係争中' },
@@ -1143,6 +1144,7 @@
       $('coord-flow').hidden = false;
     });
     var chip = $('coord-chip');
+    var busS = $('coord-bus'); if(busS) busS.classList.remove('done');
     COORD.phase = 'active';
     chip.textContent = T('協調中', 'Coordinating'); chip.className = 'chip mid';
     var startDay = S.day;
@@ -1258,9 +1260,8 @@
       COORD.phase = 'done';
       chip.textContent = T('解決済み', 'Resolved'); chip.className = 'chip good';
       ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
-      var busD = $('coord-bus'), liveD = $('bus-live');
-      if(busD) busD.classList.remove('flow', 'done');
-      if(liveD){ liveD.hidden = true; liveD.textContent = ''; liveD.className = 'mono livecanon'; }
+      var busD = $('coord-bus');
+      if(busD) busD.classList.remove('flow'); /* the consensus pill stays on the bus as its last record until the next coordination */
       ['a', 'b', 'c'].forEach(function(k){ var cd = $('agent-' + k); if(cd) cd.classList.remove('speaking', 'receiving'); });
       COORD.active = false;
       var last = $('coord-last');
@@ -1328,8 +1329,8 @@
         if(!S.outEpi[ri]){
           S.outEpi[ri] = true;
           logEvent({ origin:RETS[ri].key, lv:'alert', lvLabel:'ALERT', canon:'StockoutOccurred', impact:'小 / 小 / 大',
-            title:'欠品発生 — ' + RETS[ri].area + '（需要 ' + fmt(dem) + ' に対し ' + fmt(unmet) + ' 不足）',
-            titleEn:'Stockout — ' + RETS[ri].areaEn + ' (' + fmt(unmet) + ' short vs demand ' + fmt(dem) + ')',
+            title:'欠品発生 — ' + RETS[ri].area + '（需要 ' + fmt(dem) + '個 に対し ' + fmt(unmet) + '個 不足）',
+            titleEn:'Stockout — ' + RETS[ri].areaEn + ' (' + fmt(unmet) + ' units short vs demand ' + fmt(dem) + ' units)',
             react:{
               a:{ 0:'orders', 1:'', 2:'mid', 3:'影響なし' },
               b:{ 0:'alloc', 1:'', 2:'bad', 3:'補充急務' },
@@ -1428,20 +1429,20 @@
     $('ax-r').textContent = T('現在 Day ', 'Now · Day ') + S.day;
     var lw = $('leg-worst');
     if(lw){ var wc2 = worstCover(); lw.textContent = '(' + T(AREA_N[wc2.di][0], AREA_N[wc2.di][1]) + ' ' + (Math.round(wc2.v * 10) / 10) + T('日', 'd') + ')'; }
-    $('k-avail').textContent = fmt(totAvail());
-    $('k-alloc').textContent = fmt(totAlloc());
-    $('k-transit').textContent = fmt(transitSum());
-    $('k-order').textContent = fmt(totOnOrder());
-    $('k-onhand').textContent = fmt(totOnHand() + shelfTot());
+    $('k-avail').textContent = fmtq(totAvail());
+    $('k-alloc').textContent = fmtq(totAlloc());
+    $('k-transit').textContent = fmtq(transitSum());
+    $('k-order').textContent = fmtq(totOnOrder());
+    $('k-onhand').textContent = fmtq(totOnHand() + shelfTot());
     var cover = (totAvail() + transitSum() + totOnOrder()) / (demandTot() + b2bTot());
     $('k-cover').innerHTML = (Math.round(cover * 10) / 10) + ' <small>' + T('日', 'days') + '</small>';
     // map pills
     var el;
-    el = $('sv-a1'); if(el) el.textContent = fmt(S.plants[0].onOrder);
-    el = $('sv-a2'); if(el) el.textContent = fmt(S.plants[1].onOrder);
+    el = $('sv-a1'); if(el) el.textContent = fmtq(S.plants[0].onOrder);
+    el = $('sv-a2'); if(el) el.textContent = fmtq(S.plants[1].onOrder);
     S.dcs.forEach(function(d, di){
-      el = $('sv-b' + (di + 1)); if(el) el.textContent = fmt(onHandDC(di));
-      el = $('sv-c' + (di + 1)); if(el) el.textContent = fmt(S.shelf[di]);
+      el = $('sv-b' + (di + 1)); if(el) el.textContent = fmtq(onHandDC(di));
+      el = $('sv-c' + (di + 1)); if(el) el.textContent = fmtq(S.shelf[di]);
     });
     [0, 1].forEach(function(pi){
       var prod = $('sv-a' + (pi + 1) + '-prod'), dot = $('dot-a' + (pi + 1));
@@ -1454,7 +1455,7 @@
     LANES_OUT.forEach(function(L){
       if(!L.line.getTooltip || !L.line.getTooltip()) return;
       var q = sum(S.bc.filter(function(x){ return x.di === L.di; }), function(x){ return x.qty; });
-      if(q > 0){ L.line.setTooltipContent('補充中<b>' + fmt(q) + '</b>'); L.line.openTooltip(); }
+      if(q > 0){ L.line.setTooltipContent('補充中<b>' + fmtq(q) + '</b>'); L.line.openTooltip(); }
       else L.line.closeTooltip();
     });
     CONT.forEach(function(c){
@@ -1464,67 +1465,67 @@
       c.marker.setOpacity(c.slot < Math.min(c.max, n) ? 1 : 0);
     });
     // table
-    $('t-a1-order').textContent = fmt(S.plants[0].onOrder);
-    $('t-a2-order').textContent = fmt(S.plants[1].onOrder);
+    $('t-a1-order').textContent = fmtq(S.plants[0].onOrder);
+    $('t-a2-order').textContent = fmtq(S.plants[1].onOrder);
     S.dcs.forEach(function(d, di){
       var p = 't-b' + (di + 1);
-      $(p + '-onhand').textContent = fmt(onHandDC(di));
-      $(p + '-avail').textContent = fmt(S.dcs[di].avail);
-      $(p + '-alloc').textContent = fmt(S.dcs[di].alloc);
-      $(p + '-blocked').textContent = fmt(S.dcs[di].blocked);
-      $(p + '-in').textContent = fmt(inboundDC(di));
-      $('t-c' + (di + 1) + '-shelf').textContent = fmt(S.shelf[di]);
-      $('t-c' + (di + 1) + '-in').textContent = fmt(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
+      $(p + '-onhand').textContent = fmtq(onHandDC(di));
+      $(p + '-avail').textContent = fmtq(S.dcs[di].avail);
+      $(p + '-alloc').textContent = fmtq(S.dcs[di].alloc);
+      $(p + '-blocked').textContent = fmtq(S.dcs[di].blocked);
+      $(p + '-in').textContent = fmtq(inboundDC(di));
+      $('t-c' + (di + 1) + '-shelf').textContent = fmtq(S.shelf[di]);
+      $('t-c' + (di + 1) + '-in').textContent = fmtq(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
     });
-    $('t-onhand').textContent = fmt(totOnHand() + shelfTot());
-    $('t-avail').textContent = fmt(totAvail());
-    $('t-alloc').textContent = fmt(totAlloc());
-    $('t-blocked').textContent = fmt(totBlocked());
-    $('t-in').textContent = fmt(transitSum());
-    $('t-order').textContent = fmt(totOnOrder());
+    $('t-onhand').textContent = fmtq(totOnHand() + shelfTot());
+    $('t-avail').textContent = fmtq(totAvail());
+    $('t-alloc').textContent = fmtq(totAlloc());
+    $('t-blocked').textContent = fmtq(totBlocked());
+    $('t-in').textContent = fmtq(transitSum());
+    $('t-order').textContent = fmtq(totOnOrder());
     var dis = S.disputed.map(function(v, i){ return i; }).filter(function(i){ return S.disputed[i] > 0; });
     $('dispute-line').innerHTML = dis.length
-      ? dis.map(function(i){ return '<span class="st-disputed">' + T('棚卸差異 ', 'Inventory discrepancy ') + S.disputed[i] + ' (' + NM(DCS[i]) + ')' + T(' — 調査中。帳簿値は上書きせず係争中として保持', ' — under investigation. Book values are kept as disputed, never overwritten') + '</span>'; }).join('<br>')
+      ? dis.map(function(i){ return '<span class="st-disputed">' + T('棚卸差異 ', 'Inventory discrepancy ') + fmtq(S.disputed[i]) + ' (' + NM(DCS[i]) + ')' + T(' — 調査中。帳簿値は上書きせず係争中として保持', ' — under investigation. Book values are kept as disputed, never overwritten') + '</span>'; }).join('<br>')
       : T('なし', 'None');
     // company systems
-    $('v-a-orders').textContent = fmt(totOnOrder());
-    $('v-a-transit').textContent = fmt(transitSum());
-    $('v-a-own').textContent = fmt(totOnHand() + transitSum());
+    $('v-a-orders').textContent = fmtq(totOnOrder());
+    $('v-a-transit').textContent = fmtq(transitSum());
+    $('v-a-own').textContent = fmtq(totOnHand() + transitSum());
     var stopped = [0, 1].filter(function(pi){ return S.plants[pi].maintLeft > 0; });
     $('v-a-prod').textContent = stopped.length
       ? stopped.map(function(pi){ return NM(PLANTS[pi]).replace('工場', '').replace(' Plant', ''); }).join(T('・', ', ')) + T(' 停止中', ' stopped')
       : T('全工場 稼働中', 'All plants running');
-    $('v-b-onhand').textContent = fmt(totOnHand());
+    $('v-b-onhand').textContent = fmtq(totOnHand());
     if(S.ship.length){
       var nx = S.ship.slice().sort(function(x, y){ return x.eta - y.eta; })[0];
-      $('v-b-arrival').textContent = 'D' + nx.eta + ' · ' + fmt(nx.qty);
+      $('v-b-arrival').textContent = 'D' + nx.eta + ' · ' + fmtq(nx.qty);
     } else { $('v-b-arrival').textContent = T('予定なし', 'None scheduled'); }
-    $('v-b-alloc').textContent = fmt(totAlloc());
-    $('v-b-blocked').textContent = fmt(totBlocked());
-    $('v-c-shelf').textContent = fmt(shelfTot());
-    $('v-c-secured').textContent = fmt(secured());
-    $('v-c-avail').textContent = fmt(totAvail());
+    $('v-b-alloc').textContent = fmtq(totAlloc());
+    $('v-b-blocked').textContent = fmtq(totBlocked());
+    $('v-c-shelf').textContent = fmtq(shelfTot());
+    $('v-c-secured').textContent = fmtq(secured());
+    $('v-c-avail').textContent = fmtq(totAvail());
     var boosted = S.boost.map(function(v, i){ return i; }).filter(function(ri){ return S.boost[ri] > 1; });
-    $('v-c-lost').textContent = fmt(S.lost);
+    $('v-c-lost').textContent = fmtq(S.lost);
     $('v-c-demand').textContent = boosted.length
       ? boosted.map(function(ri){ return AR(RETS[ri]).replace('エリア', '').replace(' area', '') + T(' 急増（x', ' surging (x') + S.boost[ri] + T('）', ')'); }).join(' / ')
       : T('平常', 'Normal');
     // per-site breakdown in company panels
     [0, 1].forEach(function(pi){
-      $('st-a' + (pi + 1) + '-order').textContent = fmt(S.plants[pi].onOrder);
-      $('st-a' + (pi + 1) + '-transit').textContent = fmt(sum(S.ship.filter(function(x){ return x.pi === pi; }), function(x){ return x.qty; }));
+      $('st-a' + (pi + 1) + '-order').textContent = fmtq(S.plants[pi].onOrder);
+      $('st-a' + (pi + 1) + '-transit').textContent = fmtq(sum(S.ship.filter(function(x){ return x.pi === pi; }), function(x){ return x.qty; }));
       var ln = $('st-a' + (pi + 1) + '-line');
       if(S.plants[pi].maintLeft > 0){ ln.textContent = T('保全停止中', 'Maintenance'); ln.style.color = 'var(--warn)'; }
       else { ln.textContent = T('稼働中', 'Running'); ln.style.color = 'var(--ok)'; }
     });
     S.dcs.forEach(function(d, di){
       var p = 'st-b' + (di + 1);
-      $(p + '-onhand').textContent = fmt(onHandDC(di));
-      $(p + '-avail').textContent = fmt(S.dcs[di].avail);
-      $(p + '-alloc').textContent = fmt(S.dcs[di].alloc);
-      $(p + '-blocked').textContent = fmt(S.dcs[di].blocked);
-      $('st-c' + (di + 1) + '-shelf').textContent = fmt(S.shelf[di]);
-      $('st-c' + (di + 1) + '-in').textContent = fmt(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
+      $(p + '-onhand').textContent = fmtq(onHandDC(di));
+      $(p + '-avail').textContent = fmtq(S.dcs[di].avail);
+      $(p + '-alloc').textContent = fmtq(S.dcs[di].alloc);
+      $(p + '-blocked').textContent = fmtq(S.dcs[di].blocked);
+      $('st-c' + (di + 1) + '-shelf').textContent = fmtq(S.shelf[di]);
+      $('st-c' + (di + 1) + '-in').textContent = fmtq(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
       var dm = $('st-c' + (di + 1) + '-dem');
       if(S.boost[di] > 1){ dm.textContent = T('急増 x', 'Surging x') + S.boost[di]; dm.style.color = 'var(--warn)'; }
       else { dm.textContent = T('平常', 'Normal'); dm.style.color = 'var(--sub)'; }
