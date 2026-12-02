@@ -94,7 +94,9 @@
   .sp-code{font-size:9.5px; color:var(--dim); font-family:var(--mono); font-weight:400;}
   .sp-row{display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin-top:5px;}
   .sp-row span{color:var(--sub); font-size:10.5px; font-weight:700; white-space:nowrap;}
-  .sp-row b{font-family:var(--mono); font-size:17px; font-weight:700;}
+  .sp-row b{font-family:var(--mono); font-size:17px; font-weight:700; white-space:nowrap;}
+  .sp-row b .u{font-size:.58em; font-weight:400; color:var(--sub); margin-left:1px;}
+  .sp-row b.long{font-size:15px;}
   .sp-sub{font-size:10.5px; margin-top:3px; color:var(--sub); font-weight:700;}
   .cont{width:17px; height:12px; border-radius:2.5px; box-shadow:0 1px 5px rgba(0,0,0,.5);}
   .routett{background:rgba(11,19,32,.9) !important; border:1px solid var(--line2) !important; color:var(--sub) !important; font-size:10.5px !important; font-weight:700; border-radius:999px !important; padding:2px 11px !important; box-shadow:0 2px 8px rgba(0,0,0,.4) !important;}
@@ -109,12 +111,15 @@
     .sp-head{font-size:10px;}
     .sp-code{display:none;}
     .sp-row span{font-size:9px;}
+    .sp-row{gap:4px;}
     .sp-row b{font-size:13.5px;}
+    .sp-row b.long{font-size:11.5px;}
     .sp-sub{font-size:8.5px;}
     html[lang="en"] .sitepill{width:107px;}
     html[lang="en"] .sp-head{font-size:9.5px;}
     html[lang="en"] .sp-row span{font-size:8px;}
     html[lang="en"] .sp-row b{font-size:12px;}
+    html[lang="en"] .sp-row b.long{font-size:11px;}
   }
 
   .sparkrow{padding:10px 13px 12px; border-top:1px solid var(--line2);}
@@ -1536,11 +1541,11 @@ function showIdlePair(){
     $('k-cover').innerHTML = (Math.round(cover * 10) / 10) + ' <small>' + T('日', 'days') + '</small>';
     // map pills
     var el;
-    el = $('sv-a1'); if(el) el.textContent = fmtq(S.plants[0].onOrder);
-    el = $('sv-a2'); if(el) el.textContent = fmtq(S.plants[1].onOrder);
+    el = $('sv-a1'); if(el){ el.innerHTML = fmtqHTML(S.plants[0].onOrder); el.classList.toggle('long', fmt(S.plants[0].onOrder).length >= 6); }
+    el = $('sv-a2'); if(el){ el.innerHTML = fmtqHTML(S.plants[1].onOrder); el.classList.toggle('long', fmt(S.plants[1].onOrder).length >= 6); }
     S.dcs.forEach(function(d, di){
-      el = $('sv-b' + (di + 1)); if(el) el.textContent = fmtq(onHandDC(di));
-      el = $('sv-c' + (di + 1)); if(el) el.textContent = fmtq(S.shelf[di]);
+      el = $('sv-b' + (di + 1)); if(el){ el.innerHTML = fmtqHTML(onHandDC(di)); el.classList.toggle('long', fmt(onHandDC(di)).length >= 6); }
+      el = $('sv-c' + (di + 1)); if(el){ el.innerHTML = fmtqHTML(S.shelf[di]); el.classList.toggle('long', fmt(S.shelf[di]).length >= 6); }
     });
     [0, 1].forEach(function(pi){
       var prod = $('sv-a' + (pi + 1) + '-prod'), dot = $('dot-a' + (pi + 1));
