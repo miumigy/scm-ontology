@@ -175,6 +175,10 @@
   .chip.bad{background:rgba(224,93,79,.18); color:var(--bad);}
 
   .logscroll{height:300px; overflow-y:auto; overflow-x:hidden;}
+  .invtable tr.grp td{background:#0d1626; font-size:10.5px; font-weight:800; letter-spacing:.08em; padding:5px 8px 4px; color:var(--sub); border-top:1px solid var(--line);}
+  .invtable tr.grp.g-a td{box-shadow:inset 3px 0 #4da3ff;}
+  .invtable tr.grp.g-b td{box-shadow:inset 3px 0 #ffb454;}
+  .invtable tr.grp.g-c td{box-shadow:inset 3px 0 #3fb96f;}
   @media(min-width:900px){
     .logpanel{display:flex; flex-direction:column; min-height:0;}
     .logpanel .logscroll{flex:1 1 0; height:auto; min-height:0;}
@@ -387,12 +391,15 @@
       </div>
       <table class="invtable">
         <tr><th data-t="thSite">拠点</th><th data-t="thOnhand">実在庫</th><th data-t="thAvail">引当可能</th><th data-t="thAlloc">引当済</th><th class="h-m" data-t="thBlocked">保留</th><th data-t="thInbound">入荷予定</th><th data-t="thOrder">発注残</th></tr>
+        <tr class="grp g-a"><td colspan="7" data-t="grpA">製造</td></tr>
         <tr><td class="loc"><span data-t="sChiba">千葉工場</span><small>PLT-CHB</small></td><td>—</td><td>—</td><td>—</td><td class="h-m">—</td><td>—</td><td id="t-a1-order">2,000</td></tr>
         <tr><td class="loc"><span data-t="sAichi">愛知工場</span><small>PLT-AIC</small></td><td>—</td><td>—</td><td>—</td><td class="h-m">—</td><td>—</td><td id="t-a2-order">1,400</td></tr>
+        <tr class="grp g-b"><td colspan="7" data-t="grpB">物流</td></tr>
         <tr><td class="loc"><span data-t="sHkdDC">北海道DC</span><small>DC-HKD</small></td><td id="t-b1-onhand">1,800</td><td id="t-b1-avail">1,000</td><td id="t-b1-alloc">800</td><td class="h-m" id="t-b1-blocked">0</td><td id="t-b1-in">500</td><td>—</td></tr>
         <tr><td class="loc"><span data-t="sKntDC">関東DC</span><small>DC-KNT</small></td><td id="t-b2-onhand">3,800</td><td id="t-b2-avail">2,300</td><td id="t-b2-alloc">1,500</td><td class="h-m" id="t-b2-blocked">0</td><td id="t-b2-in">950</td><td>—</td></tr>
         <tr><td class="loc"><span data-t="sKnsDC">関西DC</span><small>DC-KNS</small></td><td id="t-b3-onhand">2,500</td><td id="t-b3-avail">1,500</td><td id="t-b3-alloc">1,000</td><td class="h-m" id="t-b3-blocked">0</td><td id="t-b3-in">550</td><td>—</td></tr>
         <tr><td class="loc"><span data-t="sKysDC">九州DC</span><small>DC-KYS</small></td><td id="t-b4-onhand">1,600</td><td id="t-b4-avail">900</td><td id="t-b4-alloc">700</td><td class="h-m" id="t-b4-blocked">0</td><td id="t-b4-in">500</td><td>—</td></tr>
+        <tr class="grp g-c"><td colspan="7" data-t="grpC">小売</td></tr>
         <tr><td class="loc"><span data-t="sHkdR">小売 北海道</span><small>RTL-HKD</small></td><td id="t-c1-shelf">500</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c1-in">0</td><td>—</td></tr>
         <tr><td class="loc"><span data-t="sKntR">小売 首都圏</span><small>RTL-KNT</small></td><td id="t-c2-shelf">1,200</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c2-in">0</td><td>—</td></tr>
         <tr><td class="loc"><span data-t="sKnsR">小売 関西</span><small>RTL-KNS</small></td><td id="t-c3-shelf">800</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c3-in">0</td><td>—</td></tr>
@@ -507,6 +514,7 @@
     totalRow:['合計（基準形）','Total (Canonical)'],
     sparkT:['カバー日数の推移（直近60日）','Coverage Trend (Last 60 Days)'], legA:['最逼迫エリア','Tightest'], legD:['危険水準 3日','Danger 3d'],
     legS:['全体カバー','Network'], legCoord:['協調','Coord.'], legAlert:['欠品','Stockout'],
+    grpA:['製造','Manufacturing'], grpB:['物流','Logistics'], grpC:['小売','Retail'],
     disputedLbl:['係争中情報：','Disputed: '],
     logT:['業務イベントログ','Business Event Log'], lhTime:['時刻','Time'], lhType:['区分','Type'], lhBody:['内容','Event'], lhImpact:['影響 A/B/C','Impact A/B/C'],
     logNote:['イベントは基準形で一度だけ登録され、各社には自社の指標に変換して連携されます。',
