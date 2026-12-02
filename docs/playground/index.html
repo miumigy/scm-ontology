@@ -269,6 +269,11 @@
   .busline .livecanon.st-b{background:rgba(255,180,84,.16); border-color:rgba(255,180,84,.65); color:#ffd9a3; font-family:inherit; font-weight:700;}
   .busline .livecanon.st-c{background:rgba(63,185,111,.16); border-color:rgba(63,185,111,.65); color:#a7e8c3; font-family:inherit; font-weight:700;}
   .busline .livecanon.st-mean{background:var(--panel2); border-color:var(--line); color:var(--tx); font-family:inherit; font-weight:700;}
+  .busline .livecanon.pair{background:rgba(180,140,255,.07); border-color:rgba(180,140,255,.35); color:var(--tx);}
+  .bx-loc{font-family:inherit; font-weight:800;}
+  .bx-loc.a{color:#a9d2ff;} .bx-loc.b{color:#ffd9a3;} .bx-loc.c{color:#a7e8c3;}
+  .bx-arr{color:var(--dim); margin:0 7px;}
+  .bx-can{color:#d9c6ff; font-weight:700;}
   .busline.flow::after{content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(90deg, rgba(180,140,255,.20) 0 12px, transparent 12px 24px); animation:busmove .55s linear infinite;}
   @keyframes busmove{from{background-position:0 0;} to{background-position:24px 0;}}
   .busline.done{border-color:rgba(63,185,111,.65); color:#3fb96f;}
@@ -1177,9 +1182,18 @@
       var seq = (COORD.busSeq = (COORD.busSeq || 0) + 1);
       card.classList.add('speaking');
       stub.classList.remove('flow'); void stub.offsetWidth; stub.classList.add('flow');
-      later(function(){ bus.classList.add('flow'); busStage(live, 'st-' + who, m0.loc ? '「' + m0.loc + '」' : null); }, 200);
-      later(function(){ busStage(live, '', m0.can || m0.canOnly); }, 620);
-      later(function(){ busStage(live, 'st-mean', m0.mean); ['a', 'b', 'c'].forEach(function(k){ if(k !== who){ var o = $('agent-' + k); if(o) o.classList.add('receiving'); } }); }, 1000);
+      later(function(){
+        bus.classList.add('flow');
+        if(live && (m0.loc || m0.can)){
+          var locTxt = m0.loc ? (LANG === 'en' ? '"' + (LOC_EN[m0.loc] || m0.loc) + '"' : '「' + m0.loc + '」') : '';
+          live.className = 'mono livecanon pair';
+          live.innerHTML = (locTxt ? '<span class="bx-loc ' + who + '">' + locTxt + '</span>' : '') +
+            (locTxt && m0.can ? '<span class="bx-arr">\u2192</span>' : '') +
+            (m0.can ? '<span class="bx-can">' + m0.can + '</span>' : '');
+          live.hidden = false;
+        }
+      }, 200);
+      later(function(){ ['a', 'b', 'c'].forEach(function(k){ if(k !== who){ var o = $('agent-' + k); if(o) o.classList.add('receiving'); } }); }, 430);
       later(function(){ if(COORD.busSeq === seq) bus.classList.remove('flow'); ['a', 'b', 'c'].forEach(function(k){ var o = $('agent-' + k); if(o) o.classList.remove('receiving'); }); }, 1600);
       later(function(){ card.classList.remove('speaking'); }, 1700);
     }
