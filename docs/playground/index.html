@@ -234,6 +234,13 @@
   .coord-idle{font-size:12px; color:var(--sub); line-height:1.7;}
   .sitesec{padding:9px 13px 3px; font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--dim);}
   .sitetable{width:100%; border-collapse:collapse; font-size:13px;}
+  .sitetable{table-layout:fixed;}
+  .sitetable.sa tr:first-child th:first-child{width:34%;}
+  .sitetable.sa tr:first-child th{width:33%;}
+  .sitetable.sb tr:first-child th:first-child{width:28%;}
+  .sitetable.sb tr:first-child th{width:18%;}
+  .sitetable.sc tr:first-child th:first-child{width:34%;}
+  .sitetable.sc tr:first-child th{width:22%;}
   .sitetable th{color:var(--dim); font-weight:700; font-size:11.5px; text-align:right; padding:2px 6px 5px; white-space:nowrap;}
   .sitetable th:first-child{text-align:left; padding-left:13px;}
   .sitetable td{font-family:var(--mono); font-weight:700; text-align:right; padding:6px 6px; border-top:1px solid #1a2639; white-space:nowrap;}
@@ -509,7 +516,7 @@
       <div class="mrow" id="row-a-own"><span class="lb"><span data-t="lbOwn">所有在庫</span><small data-t="lbOwnSub">DC保管分を含む</small></span><span class="vl"><span class="dl" id="d-a-own"></span><span id="v-a-own">19,300</span></span></div>
       <div class="mrow" id="row-a-prod"><span class="lb" data-t="lbProd">生産ステータス</span><span class="vl"><span class="dl" id="d-a-prod"></span><span id="v-a-prod">全工場 稼働中</span></span></div>
       <div class="sitesec" data-t="secA">拠点別 — 工場ごと</div>
-      <table class="sitetable">
+      <table class="sitetable sa">
         <tr><th data-t="thPlant">工場</th><th data-t="thOrder2">受注残</th><th data-t="thTransit2">輸送中</th><th data-t="thLine">ライン</th></tr>
         <tr><td class="loc"><span data-t="sChiba">千葉工場</span><small>PLT-CHB</small></td><td id="st-a1-order">2,000</td><td id="st-a1-transit">1,600</td><td class="txt" id="st-a1-line">稼働中</td></tr>
         <tr><td class="loc"><span data-t="sAichi">愛知工場</span><small>PLT-AIC</small></td><td id="st-a2-order">1,400</td><td id="st-a2-transit">900</td><td class="txt" id="st-a2-line">稼働中</td></tr>
@@ -522,7 +529,7 @@
       <div class="mrow" id="row-b-alloc"><span class="lb" data-t="lbAlloc">引当済</span><span class="vl"><span class="dl" id="d-b-alloc"></span><span id="v-b-alloc">4,000</span></span></div>
       <div class="mrow" id="row-b-blocked"><span class="lb"><span data-t="lbBlocked">保留</span><small data-t="lbBlockedSub">検品・品質確認</small></span><span class="vl"><span class="dl" id="d-b-blocked"></span><span id="v-b-blocked">0</span></span></div>
       <div class="sitesec" data-t="secB">拠点別 — DCごと</div>
-      <table class="sitetable">
+      <table class="sitetable sb">
         <tr><th>DC</th><th data-t="thOnhand2">現在庫</th><th data-t="thAvail2">引当可能</th><th data-t="thAlloc2">引当済</th><th data-t="thBlocked2">保留</th></tr>
         <tr><td class="loc"><span data-t="sHkdDC">北海道DC</span><small>DC-HKD</small></td><td id="st-b1-onhand">3,000</td><td id="st-b1-avail">2,200</td><td id="st-b1-alloc">800</td><td id="st-b1-blocked">0</td></tr>
         <tr><td class="loc"><span data-t="sKntDC">関東DC</span><small>DC-KNT</small></td><td id="st-b2-onhand">5,700</td><td id="st-b2-avail">4,200</td><td id="st-b2-alloc">1,500</td><td id="st-b2-blocked">0</td></tr>
@@ -538,7 +545,7 @@
       <div class="mrow" id="row-c-lost"><span class="lb" data-t="lbLost">欠品ロス（累計）</span><span class="vl"><span id="v-c-lost">0</span></span></div>
       <div class="mrow" id="row-c-demand"><span class="lb" data-t="lbDemand">需要水準</span><span class="vl"><span class="dl" id="d-c-demand"></span><span id="v-c-demand">平常</span></span></div>
       <div class="sitesec" data-t="secC">拠点別 — エリアごと</div>
-      <table class="sitetable">
+      <table class="sitetable sc">
         <tr><th data-t="thArea">エリア</th><th data-t="thShelf">店舗在庫</th><th data-t="thReplen">輸送中</th><th data-t="thDemand">需要</th></tr>
         <tr><td class="loc"><span data-t="aHkd">北海道</span><small>RTL-HKD</small></td><td id="st-c1-shelf">500</td><td id="st-c1-in">0</td><td class="txt" id="st-c1-dem">平常</td></tr>
         <tr><td class="loc"><span data-t="aKnt">首都圏</span><small>RTL-KNT</small></td><td id="st-c2-shelf">1,200</td><td id="st-c2-in">0</td><td class="txt" id="st-c2-dem">平常</td></tr>
