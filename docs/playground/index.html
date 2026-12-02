@@ -238,7 +238,7 @@
   .sitetable td.loc small{display:block; font-family:var(--mono); font-size:9.5px; color:var(--dim); font-weight:400;}
   .sitetable td.txt{font-family:inherit; font-size:11px; font-weight:700;}
   @media(max-width:420px){ .sitetable{font-size:11px;} .sitetable th{font-size:9.5px; padding:2px 4px 5px;} .sitetable td{padding:6px 4px;} }
-  .agents{display:flex; gap:7px; margin-bottom:10px;}
+  .agents{display:flex; gap:7px; margin-bottom:0;}
   .agent{flex:1 1 0; min-width:0; position:relative; background:var(--panel2); border:1px solid var(--line); border-top:3px solid var(--dim); border-radius:8px; padding:7px 9px 8px;}
   .agent.a{border-top-color:var(--acc);} .agent.b{border-top-color:var(--warn);} .agent.c{border-top-color:var(--ok);}
   .agent .an{font-size:11.5px; font-weight:800; white-space:nowrap; display:flex; align-items:center;}
@@ -263,6 +263,24 @@
   .busline{display:flex; align-items:center; justify-content:center; gap:6px 10px; flex-wrap:wrap; margin:0 2px 11px; padding:7px 10px; color:#b48cff; font-size:10.5px; border:1px dashed rgba(180,140,255,.4); border-radius:8px; background:rgba(180,140,255,.05);}
   .busline > span{white-space:nowrap;}
   .busline .mono{font-size:10px; background:rgba(180,140,255,.16); border:1px solid rgba(180,140,255,.45); border-radius:99px; padding:2px 9px; font-weight:700;}
+  .busline{position:relative; overflow:hidden;}
+  .busline .livecanon{background:rgba(180,140,255,.34); color:#e4d7ff;}
+  .busline.flow::after{content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(90deg, rgba(180,140,255,.20) 0 12px, transparent 12px 24px); animation:busmove .55s linear infinite;}
+  @keyframes busmove{from{background-position:0 0;} to{background-position:24px 0;}}
+  .busline.done{border-color:rgba(63,185,111,.65); color:#3fb96f;}
+  .stubs{display:flex; gap:7px; margin:0 2px;}
+  .stubcell{flex:1 1 0; display:flex; justify-content:center;}
+  .stub{position:relative; display:block; width:2px; height:13px; background:rgba(255,255,255,.13);}
+  .stub i{position:absolute; left:50%; top:-3px; width:7px; height:7px; margin-left:-3.5px; border-radius:50%; opacity:0;}
+  .stub.sa{color:#4da3ff;} .stub.sb{color:#ffb454;} .stub.sc{color:#3fb96f;}
+  .stub.sa i{background:#4da3ff;} .stub.sb i{background:#ffb454;} .stub.sc i{background:#3fb96f;}
+  .stub.flow i{opacity:1; animation:drop .5s linear;}
+  @keyframes drop{from{top:-3px;} to{top:10px;}}
+  .agent{transition:border-color .25s, box-shadow .25s;}
+  #agent-a.speaking{border-color:#4da3ff; box-shadow:0 0 0 1px rgba(77,163,255,.55), 0 6px 18px -8px rgba(77,163,255,.9);}
+  #agent-b.speaking{border-color:#ffb454; box-shadow:0 0 0 1px rgba(255,180,84,.55), 0 6px 18px -8px rgba(255,180,84,.9);}
+  #agent-c.speaking{border-color:#3fb96f; box-shadow:0 0 0 1px rgba(63,185,111,.55), 0 6px 18px -8px rgba(63,185,111,.9);}
+  .agent.receiving{border-color:rgba(255,255,255,.40);}
   .thread{display:flex; flex-direction:column; gap:8px; height:300px; overflow-y:auto; overscroll-behavior:contain; padding-right:2px;}
   @media(min-width:760px){ .thread{height:340px;} }
   .amsg{background:var(--panel2); border:1px solid var(--line); border-left:3px solid var(--dim); border-radius:8px; padding:8px 10px 9px; animation:msgin .3s ease-out;}
@@ -369,7 +387,8 @@
         <div class="agent b" id="agent-b"><div class="an"><span data-t="agentB">物流AI</span><span class="live"></span></div><div class="av"><span data-t="local">自社語：</span><b><span class="nw" data-t="vocabB1">在庫数</span><span data-t="vocabSep">・</span><span class="nw" data-t="vocabB2">引当</span></b></div></div>
         <div class="agent c" id="agent-c"><div class="an"><span data-t="agentC">小売AI</span><span class="live"></span></div><div class="av"><span data-t="local">自社語：</span><b><span class="nw" data-t="vocabC1">棚在庫</span><span data-t="vocabSep">・</span><span class="nw" data-t="vocabC2">確保見込み</span></b></div></div>
       </div>
-      <div class="busline" id="coord-bus"><span data-t="bus1">意味は基準形で共有</span><span class="mono">canonical bus</span><span data-t="bus2">各社の言葉はそのまま</span></div>
+      <div class="stubs" aria-hidden="true"><span class="stubcell"><span class="stub sa" id="stub-a"><i></i></span></span><span class="stubcell"><span class="stub sb" id="stub-b"><i></i></span></span><span class="stubcell"><span class="stub sc" id="stub-c"><i></i></span></span></div>
+      <div class="busline" id="coord-bus"><span data-t="bus1">意味は基準形で共有</span><span class="mono">canonical bus</span><span class="mono livecanon" id="bus-live" hidden></span><span data-t="bus2">各社の言葉はそのまま</span></div>
       <div class="coord-idle" id="coord-idle" data-t="idle">問題が起きると、3社のAIが自社の言葉のまま、基準形を介して条件を付け合い、合意して実行します。</div>
       <div id="coord-flow" hidden>
         <div class="coord-prob" id="coord-prob"></div>
@@ -1113,7 +1132,6 @@
     var chip = $('coord-chip');
     COORD.phase = 'active';
     chip.textContent = T('協調中', 'Coordinating'); chip.className = 'chip mid';
-    $('coord-bus').hidden = true;
     var startDay = S.day;
     $('coord-prob').innerHTML = (LANG === 'en' && prob.titleEn ? prob.titleEn : prob.title) + '<span class="canon">' + prob.canon + '</span>';
     var thread = $('coord-thread'); thread.innerHTML = '';
@@ -1140,6 +1158,16 @@
     var dlgEn = prob.dialogueEn && prob.dialogueEn.length ? prob.dialogueEn : (prob.dialogue && prob.dialogue.length ? fallbackEn : fallbackEn);
     var dlg = LANG === 'en' ? dlgEn : dlgJa;
     COORD.live.ja = dlgJa; COORD.live.en = dlgEn;
+    function busSay(who, can){
+      var card = $('agent-' + who), stub = $('stub-' + who), bus = $('coord-bus'), live = $('bus-live');
+      if(!card || !stub || !bus) return;
+      card.classList.add('speaking');
+      stub.classList.remove('flow'); void stub.offsetWidth; stub.classList.add('flow');
+      later(function(){ bus.classList.add('flow'); if(live && can){ live.textContent = can; live.hidden = false; } }, 260);
+      later(function(){ ['a', 'b', 'c'].forEach(function(k){ if(k !== who){ var o = $('agent-' + k); if(o) o.classList.add('receiving'); } }); }, 430);
+      later(function(){ bus.classList.remove('flow'); ['a', 'b', 'c'].forEach(function(k){ var o = $('agent-' + k); if(o) o.classList.remove('receiving'); }); }, 1180);
+      later(function(){ card.classList.remove('speaking'); }, 1300);
+    }
     function markAgree(who){
       if(!COORD.live || COORD.live.agreed[who]) return;
       COORD.live.agreed[who] = true;
@@ -1147,6 +1175,8 @@
     }
     dlg.forEach(function(m, i){
       later(function(){
+        var m0 = (LANG === 'en' ? dlgEn : dlgJa)[i] || m;
+        busSay(m0.who, m0.can || m0.canOnly);
         var t = document.createElement('div');
         t.className = 'typing'; t.id = 'coord-typing';
         t.innerHTML = agentName(m.who) + T(' が入力中 ', ' is typing ') + '<i>…</i>';
@@ -1178,6 +1208,10 @@
         body: (prob.execLabelEn || prob.execLabel) + '. The decision lineage is recorded as snapshot → execution → evaluation, so every company can verify it later.',
         canOnly:'ConsensusReached → CoordinationExecuted' };
       var sysMsg = LANG === 'en' ? sysMsgEn : sysMsgJa;
+      ['a', 'b', 'c'].forEach(function(k){ var st = $('stub-' + k); if(st){ st.classList.remove('flow'); void st.offsetWidth; st.classList.add('flow'); } });
+      var busEl = $('coord-bus'), liveEl = $('bus-live');
+      if(busEl){ busEl.classList.add('done'); if(liveEl){ liveEl.textContent = 'ConsensusReached \u2192 CoordinationExecuted'; liveEl.hidden = false; } }
+      later(function(){ if(busEl) busEl.classList.remove('done'); }, 2000);
       if(COORD.live){ COORD.live.sysJa = sysMsgJa; COORD.live.sysEn = sysMsgEn; COORD.live.sysShown = true; }
       var d = document.createElement('div');
       d.className = 'amsg sys';
@@ -1195,6 +1229,10 @@
       COORD.phase = 'done';
       chip.textContent = T('解決済み', 'Resolved'); chip.className = 'chip good';
       ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
+      var busD = $('coord-bus'), liveD = $('bus-live');
+      if(busD) busD.classList.remove('flow', 'done');
+      if(liveD){ liveD.hidden = true; liveD.textContent = ''; }
+      ['a', 'b', 'c'].forEach(function(k){ var cd = $('agent-' + k); if(cd) cd.classList.remove('speaking', 'receiving'); });
       COORD.active = false;
       var last = $('coord-last');
       COORD.lastText = function(){
@@ -1683,6 +1721,10 @@
     $('coord-flow').hidden = true;
     $('coord-idle').hidden = false;
     $('coord-bus').hidden = false;
+    var busR = $('coord-bus'), liveR = $('bus-live');
+    if(busR) busR.classList.remove('flow', 'done');
+    if(liveR){ liveR.hidden = true; liveR.textContent = ''; }
+    ['a', 'b', 'c'].forEach(function(k){ var cr = $('agent-' + k); if(cr) cr.classList.remove('speaking', 'receiving'); var sr = $('stub-' + k); if(sr) sr.classList.remove('flow'); });
     $('coord-last').hidden = true;
     ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
     paintAgchips();
