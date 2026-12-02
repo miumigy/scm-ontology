@@ -148,6 +148,10 @@
   @media(min-width:900px){.sysgrid{grid-template-columns:repeat(3,1fr);}}
   .sys .ph .t small{display:block; font-weight:400; color:var(--sub); font-size:10.5px;}
   .sys .ph{flex-wrap:nowrap;}
+  .sysgrid .sys .ph .t::before{content:''; display:inline-block; width:4px; height:14px; border-radius:2px; margin-right:7px; vertical-align:-2px;}
+  .sysgrid .sys:nth-child(1) .ph .t::before{background:#4da3ff;}
+  .sysgrid .sys:nth-child(2) .ph .t::before{background:#ffb454;}
+  .sysgrid .sys:nth-child(3) .ph .t::before{background:#3fb96f;}
   #coord-panel .ph{flex-wrap:nowrap;}
   #coord-panel .ph .t{min-width:0;}
   #coord-chip{flex-shrink:0; white-space:nowrap;}
