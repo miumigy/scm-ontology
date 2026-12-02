@@ -264,7 +264,11 @@
   .busline > span{white-space:nowrap;}
   .busline .mono{font-size:10px; background:rgba(180,140,255,.16); border:1px solid rgba(180,140,255,.45); border-radius:99px; padding:2px 9px; font-weight:700;}
   .busline{position:relative; overflow:hidden;}
-  .busline .livecanon{background:rgba(180,140,255,.34); color:#e4d7ff;}
+  .busline .livecanon{background:rgba(180,140,255,.34); color:#e4d7ff; transition:background .2s, color .2s, border-color .2s;}
+  .busline .livecanon.st-a{background:rgba(77,163,255,.16); border-color:rgba(77,163,255,.65); color:#a9d2ff; font-family:inherit; font-weight:700;}
+  .busline .livecanon.st-b{background:rgba(255,180,84,.16); border-color:rgba(255,180,84,.65); color:#ffd9a3; font-family:inherit; font-weight:700;}
+  .busline .livecanon.st-c{background:rgba(63,185,111,.16); border-color:rgba(63,185,111,.65); color:#a7e8c3; font-family:inherit; font-weight:700;}
+  .busline .livecanon.st-mean{background:var(--panel2); border-color:var(--line); color:var(--tx); font-family:inherit; font-weight:700;}
   .busline.flow::after{content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(90deg, rgba(180,140,255,.20) 0 12px, transparent 12px 24px); animation:busmove .55s linear infinite;}
   @keyframes busmove{from{background-position:0 0;} to{background-position:24px 0;}}
   .busline.done{border-color:rgba(63,185,111,.65); color:#3fb96f;}
@@ -1163,15 +1167,22 @@
     var dlgEn = prob.dialogueEn && prob.dialogueEn.length ? prob.dialogueEn : (prob.dialogue && prob.dialogue.length ? fallbackEn : fallbackEn);
     var dlg = LANG === 'en' ? dlgEn : dlgJa;
     COORD.live.ja = dlgJa; COORD.live.en = dlgEn;
-    function busSay(who, can){
+    function busStage(live, cls, text){
+      if(!live || !text) return;
+      live.className = 'mono livecanon' + (cls ? ' ' + cls : '');
+      live.textContent = text; live.hidden = false;
+    }
+    function busSay(who, m0){
       var card = $('agent-' + who), stub = $('stub-' + who), bus = $('coord-bus'), live = $('bus-live');
       if(!card || !stub || !bus) return;
+      var seq = (COORD.busSeq = (COORD.busSeq || 0) + 1);
       card.classList.add('speaking');
       stub.classList.remove('flow'); void stub.offsetWidth; stub.classList.add('flow');
-      later(function(){ bus.classList.add('flow'); if(live && can){ live.textContent = can; live.hidden = false; } }, 260);
-      later(function(){ ['a', 'b', 'c'].forEach(function(k){ if(k !== who){ var o = $('agent-' + k); if(o) o.classList.add('receiving'); } }); }, 430);
-      later(function(){ bus.classList.remove('flow'); ['a', 'b', 'c'].forEach(function(k){ var o = $('agent-' + k); if(o) o.classList.remove('receiving'); }); }, 1180);
-      later(function(){ card.classList.remove('speaking'); }, 1300);
+      later(function(){ bus.classList.add('flow'); busStage(live, 'st-' + who, m0.loc ? '「' + m0.loc + '」' : null); }, 200);
+      later(function(){ busStage(live, '', m0.can || m0.canOnly); }, 620);
+      later(function(){ busStage(live, 'st-mean', m0.mean); ['a', 'b', 'c'].forEach(function(k){ if(k !== who){ var o = $('agent-' + k); if(o) o.classList.add('receiving'); } }); }, 1000);
+      later(function(){ if(COORD.busSeq === seq) bus.classList.remove('flow'); ['a', 'b', 'c'].forEach(function(k){ var o = $('agent-' + k); if(o) o.classList.remove('receiving'); }); }, 1600);
+      later(function(){ card.classList.remove('speaking'); }, 1700);
     }
     function markAgree(who){
       if(!COORD.live || COORD.live.agreed[who]) return;
@@ -1181,7 +1192,7 @@
     dlg.forEach(function(m, i){
       later(function(){
         var m0 = (LANG === 'en' ? dlgEn : dlgJa)[i] || m;
-        busSay(m0.who, m0.can || m0.canOnly);
+        busSay(m0.who, m0);
         var t = document.createElement('div');
         t.className = 'typing'; t.id = 'coord-typing';
         t.innerHTML = agentName(m.who) + T(' が入力中 ', ' is typing ') + '<i>…</i>';
@@ -1215,7 +1226,7 @@
       var sysMsg = LANG === 'en' ? sysMsgEn : sysMsgJa;
       ['a', 'b', 'c'].forEach(function(k){ var st = $('stub-' + k); if(st){ st.classList.remove('flow'); void st.offsetWidth; st.classList.add('flow'); } });
       var busEl = $('coord-bus'), liveEl = $('bus-live');
-      if(busEl){ busEl.classList.add('done'); if(liveEl){ liveEl.textContent = 'ConsensusReached \u2192 CoordinationExecuted'; liveEl.hidden = false; } }
+      if(busEl){ busEl.classList.add('done'); if(liveEl){ liveEl.className = 'mono livecanon'; liveEl.textContent = 'ConsensusReached \u2192 CoordinationExecuted'; liveEl.hidden = false; } }
       /* the done state (and its label) is cleared by the completion step, so the pill swap never half-applies */
       if(COORD.live){ COORD.live.sysJa = sysMsgJa; COORD.live.sysEn = sysMsgEn; COORD.live.sysShown = true; }
       var d = document.createElement('div');
@@ -1236,7 +1247,7 @@
       ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
       var busD = $('coord-bus'), liveD = $('bus-live');
       if(busD) busD.classList.remove('flow', 'done');
-      if(liveD){ liveD.hidden = true; liveD.textContent = ''; }
+      if(liveD){ liveD.hidden = true; liveD.textContent = ''; liveD.className = 'mono livecanon'; }
       ['a', 'b', 'c'].forEach(function(k){ var cd = $('agent-' + k); if(cd) cd.classList.remove('speaking', 'receiving'); });
       COORD.active = false;
       var last = $('coord-last');
@@ -1728,7 +1739,7 @@
     $('coord-bus').hidden = false;
     var busR = $('coord-bus'), liveR = $('bus-live');
     if(busR) busR.classList.remove('flow', 'done');
-    if(liveR){ liveR.hidden = true; liveR.textContent = ''; }
+    if(liveR){ liveR.hidden = true; liveR.textContent = ''; liveR.className = 'mono livecanon'; }
     ['a', 'b', 'c'].forEach(function(k){ var cr = $('agent-' + k); if(cr) cr.classList.remove('speaking', 'receiving'); var sr = $('stub-' + k); if(sr) sr.classList.remove('flow'); });
     $('coord-last').hidden = true;
     ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
