@@ -117,6 +117,10 @@
   .sparkrow .st-legs{display:flex; gap:16px; flex-wrap:nowrap; margin-top:3px;}
   .sparkrow .st-l{display:inline-flex; align-items:center; font-size:10.5px; white-space:nowrap;}
   .sparkrow .sw{display:inline-block; width:16px; border-top:2.5px solid; margin-right:5px;}
+  .sparkrow .dot{display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:5px;}
+  .sparkrow .dot-c{background:#b48cff;} .sparkrow .dot-a{background:#ff7a7a;}
+  .sparkrow .st-l.mkc{color:#cdb2ff;} .sparkrow .st-l.mka{color:#ff9a9a;}
+  @media(max-width:640px){ .sparkrow .st-legs{flex-wrap:wrap; row-gap:2px;} }
   .sparkrow .sw-a{border-color:var(--ok);} .sparkrow .sw-s{border-color:var(--acc);} .sparkrow .sw-w{border-color:var(--warn);} .sparkrow .sw-d{border-top-style:dashed; border-color:#ff7a7a;}
   .sparkrow .st-l.w{color:var(--warn);} .sparkrow .st-l.d{color:#ff9a9a;}
   #leg-worst{color:var(--sub); margin-left:4px; font-family:var(--mono); font-size:10px;}
@@ -124,7 +128,7 @@
   html[lang="en"] .sparkrow .st-l{font-size:9.5px;}
   html[lang="en"] #leg-worst{font-size:9px;}
   .sparkrow .st-l.a{color:var(--ok);} .sparkrow .st-l.s{color:var(--acc);}
-  #spark{width:100%; height:64px; display:block; margin-top:6px;}
+  #spark{width:100%; height:110px; display:block; margin-top:6px;}
   .spark-axis{display:flex; justify-content:space-between; font-family:var(--mono); font-size:9.5px; color:var(--dim); margin-top:3px; padding:0 2px;}
 
   table{width:100%; border-collapse:collapse; font-size:12px;}
@@ -363,8 +367,8 @@
       <div id="map"></div>
       <div class="mapnote" data-t="mapnote">実地図（OpenStreetMap）上に拠点と輸送ルートを表示。コンテナは実出荷に対応し、リードタイムは2〜5日です。</div>
       <div class="sparkrow">
-        <div class="st"><span data-t="sparkT">カバー日数の推移（直近60日）</span><div class="st-legs"><span class="st-l s"><i class="sw sw-s"></i><span data-t="legS">全体カバー</span></span><span class="st-l w"><i class="sw sw-w"></i><span data-t="legA">最逼迫エリア</span><span id="leg-worst"></span></span><span class="st-l d"><i class="sw sw-d"></i><span data-t="legD">危険水準 3日</span></span></div></div>
-        <canvas id="spark" width="640" height="64"></canvas>
+        <div class="st"><span data-t="sparkT">カバー日数の推移（直近60日）</span><div class="st-legs"><span class="st-l s"><i class="sw sw-s"></i><span data-t="legS">全体カバー</span></span><span class="st-l w"><i class="sw sw-w"></i><span data-t="legA">最逼迫エリア</span><span id="leg-worst"></span></span><span class="st-l d"><i class="sw sw-d"></i><span data-t="legD">危険水準 3日</span></span><span class="st-l mkc"><i class="dot dot-c"></i><span data-t="legCoord">協調</span></span><span class="st-l mka"><i class="dot dot-a"></i><span data-t="legAlert">欠品</span></span></div></div>
+        <canvas id="spark" width="640" height="110"></canvas>
         <div class="spark-axis"><span id="ax-l">Day 1</span><span id="ax-m">Day 30</span><span id="ax-r">現在 Day 60</span></div>
       </div>
       <table class="invtable">
@@ -488,7 +492,7 @@
     aHkd:['北海道','Hokkaido'], aKnt:['首都圏','Greater Tokyo'], aKns:['関西','Kansai'], aKys:['九州','Kyushu'],
     totalRow:['合計（基準形）','Total (Canonical)'],
     sparkT:['カバー日数の推移（直近60日）','Coverage Trend (Last 60 Days)'], legA:['最逼迫エリア','Tightest'], legD:['危険水準 3日','Danger 3d'],
-    legS:['全体カバー','Network'],
+    legS:['全体カバー','Network'], legCoord:['協調','Coord.'], legAlert:['欠品','Stockout'],
     disputedLbl:['係争中情報：','Disputed: '],
     logT:['業務イベントログ','Business Event Log'], lhTime:['時刻','Time'], lhType:['区分','Type'], lhBody:['内容','Event'], lhImpact:['影響 A/B/C','Impact A/B/C'],
     logNote:['イベントは基準形で一度だけ登録され、各社には自社の指標に変換して連携されます。',
