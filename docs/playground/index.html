@@ -19,13 +19,20 @@
 
   .topbar{background:#0a101b; border-bottom:1px solid var(--line); padding:10px 0;}
   .topbar .wrap{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  .topstat{display:flex; gap:14px; align-items:center; font-size:11.5px; color:var(--sub);}
+  .topctl{display:flex; gap:8px; align-items:center; margin-left:auto;}
+  .topctl .btn{white-space:nowrap;}
+  @media(min-width:900px){
+    .topbar .wrap{display:grid; grid-template-columns:1fr auto 1fr; flex-wrap:nowrap;}
+    .topstat{justify-self:center;}
+    .topctl{justify-self:end; margin-left:0;}
+  }
   .logo{font-weight:800; font-size:15px; letter-spacing:.02em;}
   .logo span{color:var(--acc);}
   .logo small{display:block; font-weight:400; color:var(--sub); font-size:10.5px; letter-spacing:.08em;}
-  .topmeta{margin-left:auto; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:11.5px; color:var(--sub);}
-  .topmeta b{color:var(--tx); font-family:var(--mono); font-weight:600;}
-  .topmeta .daybadge{background:var(--panel2); border:1px solid var(--line); padding:3px 11px; border-radius:99px;}
-  .topmeta .daybadge b{font-size:13.5px;}
+  .topstat b{color:var(--tx); font-family:var(--mono); font-weight:600;}
+  .topstat .daybadge{background:var(--panel2); border:1px solid var(--line); padding:3px 11px; border-radius:99px;}
+  .topstat .daybadge b{font-size:13.5px;}
   .livedot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ok); margin-right:5px; animation:blink 2s infinite;}
   @keyframes blink{0%,100%{opacity:1;} 50%{opacity:.35;}}
   .btn{background:var(--panel2); color:var(--tx); border:1px solid var(--line); border-radius:6px; padding:7px 13px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;}
@@ -161,6 +168,10 @@
   .chip.bad{background:rgba(224,93,79,.18); color:var(--bad);}
 
   .logscroll{height:300px; overflow-y:auto;}
+  @media(min-width:900px){
+    .logpanel{display:flex; flex-direction:column;}
+    .logpanel .logscroll{flex:1 1 auto; height:auto; min-height:300px;}
+  }
   .logtable{table-layout:fixed; word-break:normal;}
   .logtable .lhead th{position:sticky; top:0; background:var(--panel); z-index:2;}
   .logtable th:nth-child(1){width:56px;}
@@ -223,6 +234,10 @@
   .agent .av{font-size:10px; color:var(--dim); line-height:1.55; margin-top:2px;}
   .agent .av b{color:var(--sub); font-weight:400;}
   #coord-bus[hidden]{display:none;}
+  .leaflet-bar a{background:#16233a; color:var(--tx); border-bottom-color:var(--line);}
+  .leaflet-bar a:hover{background:#1d2f4d;}
+  .leaflet-control-attribution{background:rgba(10,16,27,.75) !important; color:var(--dim) !important;}
+  .leaflet-control-attribution a{color:var(--dim) !important;}
   .aiicons{margin-left:auto; display:flex; gap:5px; flex:none; align-self:center;}
   .aiic{width:21px; height:21px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:1px solid;}
   .aiic.a{color:#4da3ff; background:rgba(77,163,255,.13); border-color:rgba(77,163,255,.45);}
@@ -263,16 +278,17 @@
 
   @media(max-width:640px){ .h-m{display:none !important;} .invtable th:nth-child(4), .invtable td:nth-child(4){display:none;} }
   @media(max-width:640px){
-    .topbar .wrap{gap:8px;}
-    .topmeta{width:100%; flex-wrap:nowrap; gap:6px; font-size:10.5px;}
-    .topbar .wrap{position:relative;}
+    .topbar .wrap{gap:8px; position:relative;}
+    .logo{flex:1 1 100%; padding-right:78px;}
+    .topstat{gap:6px; font-size:10.5px;}
+    .topstat>span:nth-of-type(1), .topstat>span:nth-of-type(3){display:none;}
+    .topstat .daybadge{padding:2px 8px; white-space:nowrap; flex-shrink:0;}
+    .topstat .daybadge [data-t="now"]{display:none;}
+    .topctl{gap:6px; flex-wrap:nowrap; margin-left:0;}
     .coordlab{display:none;}
     #coord-chip{position:absolute; top:1px; right:14px;}
-    .topmeta>span:nth-of-type(1), .topmeta>span:nth-of-type(3){display:none;}
-    .topmeta .daybadge{padding:2px 8px; white-space:nowrap; flex-shrink:0;}
-    .topmeta .daybadge [data-t="now"]{display:none;}
-    .topmeta .btn{padding:6px 8px; font-size:11px; white-space:nowrap;}
-    .topmeta select.btn{padding:6px 3px;}
+    .topctl .btn{padding:6px 8px; font-size:11px; white-space:nowrap;}
+    .topctl select.btn{padding:6px 3px;}
     html[lang="en"] .invtable th{font-size:9.5px; padding:7px 5px;}
     html[lang="en"] .invtable td{padding:7px 5px; font-size:11px;}
     html[lang="en"] .invtable td.loc{font-size:11px;}
@@ -286,15 +302,17 @@
 <div class="topbar">
   <div class="wrap">
     <div class="logo">SCM CONTROL TOWER <span>/</span> Canonical Inventory Monitor<small>SCM ONTOLOGY — INTEGRATED INVENTORY &amp; EVENT MONITORING</small></div>
-    <div class="topmeta">
+    <div class="topstat">
       <span><span class="livedot"></span><span data-t="status">連携ステータス</span> <b id="tm-status">正常</b></span>
       <span class="daybadge"><span data-t="now">現在</span> <b id="tm-day">Day 0</b></span>
       <span><span data-t="evTotal">イベント累計</span> <b id="tm-events">0</b></span>
+      <span class="coordlab" data-t="coordLab">協調</span><span class="chip" id="coord-chip">監視中</span>
+    </div>
+    <div class="topctl">
       <button class="btn" id="btn-event">イベントを発生させる</button>
       <button class="btn primary" id="play" aria-label="一時停止"></button>
       <span class="speedwrap"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 16.5a8.5 8.5 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><line x1="12" y1="16.5" x2="15.6" y2="10.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.9" fill="currentColor"/></svg><select class="btn" id="sel-speed" aria-label="Speed"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></span>
       <button class="btn" id="btn-lang">English</button>
-      <span class="coordlab" data-t="coordLab">協調</span><span class="chip" id="coord-chip">監視中</span>
     </div>
   </div>
 </div>
@@ -368,7 +386,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel logpanel">
       <div class="ph"><span class="t" data-t="logT">業務イベントログ</span><span class="s">canonical event registry</span></div>
       <div class="logscroll"><table class="logtable">
         <tr class="lhead"><th style="text-align:left;" data-t="lhTime">時刻</th><th style="text-align:left;" data-t="lhType">区分</th><th style="text-align:left;" data-t="lhBody">内容</th><th class="h-m" style="text-align:right;" data-t="lhImpact">影響 A/B/C</th></tr>
@@ -1452,7 +1470,7 @@
       if(mapEl) mapEl.innerHTML = '<div style="padding:18px; color:var(--sub); font-size:12px;">' + T('地図ライブラリを読み込めませんでした（通信環境をご確認ください）。', 'The map library could not be loaded (please check your connection).') + '</div>';
       return;
     }
-    var map = L.map('map', { zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false, zoomSnap:0.25 });
+    var map = L.map('map', { zoomControl:true, scrollWheelZoom:true, doubleClickZoom:true, zoomSnap:0.25 });
     map.createPane('contPane'); map.getPane('contPane').style.zIndex = 620;
     map.createPane('pillPane'); map.getPane('pillPane').style.zIndex = 640;
     if(window.innerWidth < 760 && map.dragging) map.dragging.disable();
