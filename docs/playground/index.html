@@ -59,6 +59,8 @@
   .kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px;}
   @media(min-width:900px){.kpis{grid-template-columns:repeat(6,1fr);}}
   .kpi{background:var(--panel); border:1px solid var(--line2); border-radius:8px; padding:9px 12px;}
+  .kpi .v{white-space:nowrap;}
+  .kpi .v .u{font-size:.55em; font-weight:700; color:var(--sub); margin-left:2px;}
   .kpi .t{font-size:11px; color:var(--sub); font-weight:700;}
   .kpi .t span{display:block; font-size:9px; letter-spacing:.09em; color:var(--dim); font-weight:600; margin-top:1px;}
   .kpi .v{font-size:20px; font-weight:700; font-family:var(--mono); margin-top:2px;}
@@ -515,6 +517,7 @@
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return Math.round(n).toLocaleString(); }
   function fmtq(n){ return fmt(n) + (LANG === 'en' ? ' pcs' : '個'); }
+  function fmtqHTML(n){ return fmt(n) + '<small class="u">' + (LANG === 'en' ? ' pcs' : '個') + '</small>'; }
   function rnd(a, b){ return a + Math.random() * (b - a); }
   function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -1456,11 +1459,11 @@ function showIdlePair(){
     $('ax-r').textContent = T('現在 Day ', 'Now · Day ') + S.day;
     var lw = $('leg-worst');
     if(lw){ var wc2 = worstCover(); lw.textContent = '(' + T(AREA_N[wc2.di][0], AREA_N[wc2.di][1]) + ' ' + (Math.round(wc2.v * 10) / 10) + T('日', 'd') + ')'; }
-    $('k-avail').textContent = fmtq(totAvail());
-    $('k-alloc').textContent = fmtq(totAlloc());
-    $('k-transit').textContent = fmtq(transitSum());
-    $('k-order').textContent = fmtq(totOnOrder());
-    $('k-onhand').textContent = fmtq(totOnHand() + shelfTot());
+    $('k-avail').innerHTML = fmtqHTML(totAvail());
+    $('k-alloc').innerHTML = fmtqHTML(totAlloc());
+    $('k-transit').innerHTML = fmtqHTML(transitSum());
+    $('k-order').innerHTML = fmtqHTML(totOnOrder());
+    $('k-onhand').innerHTML = fmtqHTML(totOnHand() + shelfTot());
     var cover = (totAvail() + transitSum() + totOnOrder()) / (demandTot() + b2bTot());
     $('k-cover').innerHTML = (Math.round(cover * 10) / 10) + ' <small>' + T('日', 'days') + '</small>';
     // map pills
