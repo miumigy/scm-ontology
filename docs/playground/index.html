@@ -1433,11 +1433,14 @@ function showIdlePair(){
     }
     line(histN, '#4da3ff');
     line(histW, '#ffb454');
+    ctx.strokeStyle = '#31456a'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(PL, H - 4); ctx.lineTo(W, H - 4); ctx.stroke();
     histE.forEach(function(mk, i){
       if(!mk) return;
       var x = PL + (i / Math.max(1, histE.length - 1)) * (W - PL - 4);
       ctx.fillStyle = mk === 2 ? '#ff7a7a' : '#b48cff';
-      ctx.beginPath(); ctx.arc(x, H - 8, 2.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, H - 4, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0d1522'; ctx.lineWidth = 1.2; ctx.stroke();
     });
   }
 
