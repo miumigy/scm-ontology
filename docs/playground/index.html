@@ -167,7 +167,7 @@
   .chip.mid{background:rgba(224,169,62,.16); color:var(--warn);}
   .chip.bad{background:rgba(224,93,79,.18); color:var(--bad);}
 
-  .logscroll{height:300px; overflow-y:auto;}
+  .logscroll{height:300px; overflow-y:auto; overflow-x:hidden;}
   @media(min-width:900px){
     .logpanel{display:flex; flex-direction:column; min-height:0;}
     .logpanel .logscroll{flex:1 1 0; height:auto; min-height:0;}
@@ -362,6 +362,11 @@
       <div class="ph"><span class="t"><span class="nw" data-t="mapT1">サプライチェーン・マップ</span> / <span class="nw" data-t="mapT2">拠点別在庫状況（基準形）</span></span><span class="s">unit: pcs</span></div>
       <div id="map"></div>
       <div class="mapnote" data-t="mapnote">実地図（OpenStreetMap）上に拠点と輸送ルートを表示。コンテナは実出荷に対応し、リードタイムは2〜5日です。</div>
+      <div class="sparkrow">
+        <div class="st"><span data-t="sparkT">カバー日数の推移（直近60日）</span><div class="st-legs"><span class="st-l s"><i class="sw sw-s"></i><span data-t="legS">全体カバー</span></span><span class="st-l w"><i class="sw sw-w"></i><span data-t="legA">最逼迫エリア</span><span id="leg-worst"></span></span><span class="st-l d"><i class="sw sw-d"></i><span data-t="legD">危険水準 3日</span></span></div></div>
+        <canvas id="spark" width="640" height="64"></canvas>
+        <div class="spark-axis"><span id="ax-l">Day 1</span><span id="ax-m">Day 30</span><span id="ax-r">現在 Day 60</span></div>
+      </div>
       <table class="invtable">
         <tr><th data-t="thSite">拠点</th><th data-t="thOnhand">実在庫</th><th data-t="thAvail">引当可能</th><th data-t="thAlloc">引当済</th><th class="h-m" data-t="thBlocked">保留</th><th data-t="thInbound">入荷予定</th><th data-t="thOrder">発注残</th></tr>
         <tr><td class="loc"><span data-t="sChiba">千葉工場</span><small>PLT-CHB</small></td><td>—</td><td>—</td><td>—</td><td class="h-m">—</td><td>—</td><td id="t-a1-order">2,000</td></tr>
@@ -376,11 +381,6 @@
         <tr><td class="loc"><span data-t="sKysR">小売 九州</span><small>RTL-KYS</small></td><td id="t-c4-shelf">450</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c4-in">0</td><td>—</td></tr>
         <tr class="total"><td class="loc" data-t="totalRow">合計（基準形）</td><td id="t-onhand">12,650</td><td id="t-avail">5,700</td><td id="t-alloc">4,000</td><td class="h-m" id="t-blocked">0</td><td id="t-in">2,500</td><td id="t-order">3,400</td></tr>
       </table>
-      <div class="sparkrow">
-        <div class="st"><span data-t="sparkT">カバー日数の推移（直近60日）</span><div class="st-legs"><span class="st-l s"><i class="sw sw-s"></i><span data-t="legS">全体カバー</span></span><span class="st-l w"><i class="sw sw-w"></i><span data-t="legA">最逼迫エリア</span><span id="leg-worst"></span></span><span class="st-l d"><i class="sw sw-d"></i><span data-t="legD">危険水準 3日</span></span></div></div>
-        <canvas id="spark" width="640" height="64"></canvas>
-        <div class="spark-axis"><span id="ax-l">Day 1</span><span id="ax-m">Day 30</span><span id="ax-r">現在 Day 60</span></div>
-      </div>
       <div style="padding:8px 13px; font-size:11px; color:var(--sub); border-top:1px solid var(--line2);">
         <span data-t="disputedLbl">係争中情報：</span><span id="dispute-line">なし</span>
       </div>
