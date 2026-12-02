@@ -172,13 +172,6 @@
   @keyframes flg{0%,55%{background:rgba(63,185,111,.13);} 100%{background:transparent;}}
   @keyframes flm{0%,55%{background:rgba(224,169,62,.13);} 100%{background:transparent;}}
   @keyframes flb{0%,55%{background:rgba(224,93,79,.15);} 100%{background:transparent;}}
-  @media(max-width:640px){
-    .busline{flex-wrap:nowrap; min-height:36px; box-sizing:border-box;}
-    .busline [data-t="bus1"], .busline [data-t="bus2"]{display:none;}
-    .busline .livecanon{max-width:210px; overflow:hidden; text-overflow:ellipsis;}
-    .busline.done .mono:not(.livecanon){display:none;}
-    .busline.done .livecanon{max-width:300px;}
-  }
   @media(max-width:420px){ .mrow .vl{font-size:13.5px;} .mrow .dl{font-size:10px; margin-right:7px;} }
   .chip{font-size:10.5px; font-weight:800; border-radius:4px; padding:2px 9px; background:#22314a; color:var(--sub); white-space:nowrap; display:inline-block; margin-top:3px;}
   .chip.good{background:rgba(63,185,111,.16); color:var(--ok);}
@@ -267,7 +260,7 @@
   .aiic.a{color:#4da3ff; background:rgba(77,163,255,.13); border-color:rgba(77,163,255,.45);}
   .aiic.b{color:#ffb454; background:rgba(255,180,84,.13); border-color:rgba(255,180,84,.45);}
   .aiic.c{color:#3fb96f; background:rgba(63,185,111,.13); border-color:rgba(63,185,111,.45);}
-  .busline{display:flex; align-items:center; justify-content:center; gap:6px 10px; flex-wrap:wrap; margin:0 2px 11px; padding:7px 10px; color:#b48cff; font-size:10.5px; border:1px dashed rgba(180,140,255,.4); border-radius:8px; background:rgba(180,140,255,.05);}
+  .busline{display:flex; align-items:center; justify-content:center; gap:6px 10px; flex-wrap:nowrap; min-height:36px; box-sizing:border-box; margin:0 2px 11px; padding:7px 10px; color:#b48cff; font-size:10.5px; border:1px dashed rgba(180,140,255,.4); border-radius:8px; background:rgba(180,140,255,.05);}
   .busline > span{white-space:nowrap;}
   .busline .mono{font-size:10px; background:rgba(180,140,255,.16); border:1px solid rgba(180,140,255,.45); border-radius:99px; padding:2px 9px; font-weight:700;}
   .busline{position:relative; overflow:hidden;}
@@ -330,11 +323,6 @@
     .topctl{flex:1 1 auto;}
     .langseg{margin-left:auto;}
     #btn-reset{padding:6px 6px;}
-  @media(max-width:420px){
-    .topctl .btn{padding:6px 6px; font-size:10.5px;}
-    .topctl select.btn{padding:6px 2px;}
-    .topstat .daybadge{padding:2px 6px;}
-  }
     #play{padding:6px 7px;}
     .coordlab{display:none;}
     #coord-chip{position:absolute; top:1px; right:14px;}
@@ -343,6 +331,16 @@
     html[lang="en"] .invtable th{font-size:9.5px; padding:7px 5px;}
     html[lang="en"] .invtable td{padding:7px 5px; font-size:11px;}
     html[lang="en"] .invtable td.loc{font-size:11px;}
+  }
+  @media(max-width:420px){
+    .topctl .btn{padding:6px 6px; font-size:10.5px;}
+    .topctl select.btn{padding:6px 2px;}
+    .topstat .daybadge{padding:2px 6px;}
+  }
+  @media(max-width:640px){
+    .busline .livecanon{max-width:210px; overflow:hidden; text-overflow:ellipsis;}
+    .busline.done .mono:not(.livecanon){display:none;}
+    .busline.done .livecanon{max-width:300px;}
   }
   footer{margin-top:20px; text-align:center; color:var(--dim); font-size:11.5px; padding:0 14px;}
   footer a{color:var(--acc); text-decoration:none; font-weight:700;}
@@ -395,7 +393,7 @@
         <div class="agent c" id="agent-c"><div class="an"><span data-t="agentC">小売AI</span><span class="live"></span></div><div class="av"><span data-t="local">自社語：</span><b><span class="nw" data-t="vocabC1">棚在庫</span><span data-t="vocabSep">・</span><span class="nw" data-t="vocabC2">確保見込み</span></b></div></div>
       </div>
       <div class="stubs" aria-hidden="true"><span class="stubcell"><span class="stub sa" id="stub-a"><i></i></span></span><span class="stubcell"><span class="stub sb" id="stub-b"><i></i></span></span><span class="stubcell"><span class="stub sc" id="stub-c"><i></i></span></span></div>
-      <div class="busline" id="coord-bus"><span data-t="bus1">意味は基準形で共有</span><span class="mono">canonical bus</span><span class="mono livecanon" id="bus-live" hidden></span><span data-t="bus2">各社の言葉はそのまま</span></div>
+      <div class="busline" id="coord-bus"><span class="mono">canonical bus</span><span class="mono livecanon" id="bus-live" hidden></span></div>
       <div class="coord-idle" id="coord-idle" data-t="idle">問題が起きると、3社のAIが自社の言葉のまま、基準形を介して条件を付け合い、合意して実行します。</div>
       <div id="coord-flow" hidden>
         <div class="coord-prob" id="coord-prob"></div>
