@@ -169,8 +169,8 @@
 
   .logscroll{height:300px; overflow-y:auto;}
   @media(min-width:900px){
-    .logpanel{display:flex; flex-direction:column;}
-    .logpanel .logscroll{flex:1 1 auto; height:auto; min-height:300px;}
+    .logpanel{display:flex; flex-direction:column; min-height:0;}
+    .logpanel .logscroll{flex:1 1 0; height:auto; min-height:0;}
   }
   .logtable{table-layout:fixed; word-break:normal;}
   .logtable .lhead th{position:sticky; top:0; background:var(--panel); z-index:2;}
