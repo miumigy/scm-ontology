@@ -585,6 +585,7 @@
     $('lang-ja').classList.toggle('on', LANG !== 'en');
     $('lang-en').classList.toggle('on', LANG === 'en');
     paintEventBtn();
+    if(typeof BUS !== 'undefined' && BUS.mode === 'idle') showIdlePair();
     paintPlay();
     document.documentElement.lang = LANG === 'en' ? 'en' : 'ja';
     ['a', 'b', 'c'].forEach(function(k){
@@ -1133,6 +1134,28 @@
       if(card) card.classList.toggle('agreed', !!(ag && ag[k]));
     });
   }
+var BUS = { mode:'idle', pairIdx:0 };
+var IDLE_PAIRS = [
+  { who:'a', loc:'出荷可能数', can:'AvailableQuantity' },
+  { who:'b', loc:'配車枠', can:'CapacityConstraint' },
+  { who:'c', loc:'棚カバー日数', can:'CoverageDays' },
+  { who:'a', loc:'生産残', can:'OnOrderQuantity' },
+  { who:'b', loc:'横持ち', can:'CrossDockCover' },
+  { who:'c', loc:'売行き急増', can:'DemandSurge' }
+];
+function busPairHTML(who, loc, can){
+  var locTxt = loc ? (LANG === 'en' ? '"' + (LOC_EN[loc] || loc) + '"' : '「' + loc + '」') : '';
+  return (locTxt ? '<span class="bx-loc ' + who + '">' + locTxt + '</span>' : '') +
+    (locTxt && can ? '<span class="bx-arr">\u2192</span>' : '') +
+    (can ? '<span class="bx-can">' + can + '</span>' : '');
+}
+function showIdlePair(){
+  var live = $('bus-live'); if(!live) return;
+  var pr = IDLE_PAIRS[BUS.pairIdx % IDLE_PAIRS.length];
+  live.className = 'mono livecanon pair';
+  live.innerHTML = busPairHTML(pr.who, pr.loc, pr.can);
+  live.hidden = false;
+}
   function startCoordination(prob){
     if(COORD.active) return;
     COORD.active = true;
@@ -1187,11 +1210,9 @@
       later(function(){
         bus.classList.add('flow');
         if(live && (m0.loc || m0.can)){
-          var locTxt = m0.loc ? (LANG === 'en' ? '"' + (LOC_EN[m0.loc] || m0.loc) + '"' : '「' + m0.loc + '」') : '';
+          BUS.mode = 'live';
           live.className = 'mono livecanon pair';
-          live.innerHTML = (locTxt ? '<span class="bx-loc ' + who + '">' + locTxt + '</span>' : '') +
-            (locTxt && m0.can ? '<span class="bx-arr">\u2192</span>' : '') +
-            (m0.can ? '<span class="bx-can">' + m0.can + '</span>' : '');
+          live.innerHTML = busPairHTML(who, m0.loc, m0.can);
           live.hidden = false;
         }
       }, 200);
@@ -1241,6 +1262,7 @@
       var sysMsg = LANG === 'en' ? sysMsgEn : sysMsgJa;
       ['a', 'b', 'c'].forEach(function(k){ var st = $('stub-' + k); if(st){ st.classList.remove('flow'); void st.offsetWidth; st.classList.add('flow'); } });
       var busEl = $('coord-bus'), liveEl = $('bus-live');
+      BUS.mode = 'done';
       if(busEl){ busEl.classList.add('done'); if(liveEl){ liveEl.className = 'mono livecanon'; liveEl.textContent = 'ConsensusReached \u2192 CoordinationExecuted'; liveEl.hidden = false; } }
       /* the done state (and its label) is cleared by the completion step, so the pill swap never half-applies */
       if(COORD.live){ COORD.live.sysJa = sysMsgJa; COORD.live.sysEn = sysMsgEn; COORD.live.sysShown = true; }
@@ -1733,6 +1755,18 @@
   $('lang-en').addEventListener('click', function(){ if(LANG !== 'en'){ LANG = 'en'; applyLang(); } });
   paintEventBtn();
   initMap();
+  showIdlePair();
+  setInterval(function(){
+    if(BUS.mode !== 'idle') return;
+    var live = $('bus-live'); if(!live) return;
+    live.style.transition = 'opacity .25s'; live.style.opacity = '0';
+    setTimeout(function(){
+      if(BUS.mode !== 'idle') return;
+      BUS.pairIdx++;
+      showIdlePair();
+      live.style.opacity = '1';
+    }, 260);
+  }, 2800);
   logEvent({ origin:'b1', lv:'info', lvLabel:'INFO', canon:'MonitoringStarted', impact:'—', impactEn:'—',
     title:'モニタリング開始 — 全拠点（2工場 / 4DC / 4エリア）の連携を確認',
     titleEn:'Monitoring started — link confirmed across all sites (2 plants / 4 DCs / 4 areas)',
@@ -1754,6 +1788,7 @@
     var busR = $('coord-bus'), liveR = $('bus-live');
     if(busR) busR.classList.remove('flow', 'done');
     if(liveR){ liveR.hidden = true; liveR.textContent = ''; liveR.className = 'mono livecanon'; }
+    BUS.mode = 'idle'; showIdlePair();
     ['a', 'b', 'c'].forEach(function(k){ var cr = $('agent-' + k); if(cr) cr.classList.remove('speaking', 'receiving'); var sr = $('stub-' + k); if(sr) sr.classList.remove('flow'); });
     $('coord-last').hidden = true;
     ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
