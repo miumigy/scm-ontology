@@ -1308,9 +1308,8 @@
     histE.forEach(function(mk, i){
       if(!mk) return;
       var x = PL + (i / Math.max(1, histE.length - 1)) * (W - PL - 4);
-      ctx.strokeStyle = mk === 2 ? '#ff7a7a' : '#b48cff';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(x, H - 4); ctx.lineTo(x, H - 12); ctx.stroke();
+      ctx.fillStyle = mk === 2 ? '#ff7a7a' : '#b48cff';
+      ctx.beginPath(); ctx.arc(x, H - 8, 2.3, 0, Math.PI * 2); ctx.fill();
     });
   }
 
