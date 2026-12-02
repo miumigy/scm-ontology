@@ -314,6 +314,7 @@
     </div>
     <div class="topctl">
       <button class="btn" id="btn-event">イベントを発生させる</button>
+      <button class="btn" id="btn-reset" aria-label="Reset"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 3.5V9h5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="btn primary" id="play" aria-label="一時停止"></button>
       <span class="speedwrap"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 16.5a8.5 8.5 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><line x1="12" y1="16.5" x2="15.6" y2="10.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.9" fill="currentColor"/></svg><select class="btn" id="sel-speed" aria-label="Speed"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></span>
       <button class="btn" id="btn-lang">English</button>
@@ -575,7 +576,8 @@
   ];
   var NDC = DCS.length;
 
-  var S = {
+  function freshState(){
+   return {
     day:0, running:false, events:0,
     plants:[ {onOrder:2000, ready:0, maintLeft:0}, {onOrder:1400, ready:0, maintLeft:0} ],
     ship:[ {pi:0, di:1, qty:950, eta:2}, {pi:1, di:2, qty:550, eta:2}, {pi:0, di:0, qty:500, eta:3}, {pi:1, di:3, qty:500, eta:4} ],
@@ -585,7 +587,9 @@
     boost:[1, 1, 1, 1], boostLeft:[0, 0, 0, 0], lost:0, outEpi:[false, false, false, false],
     disputed:[0, 0, 0, 0],
     nextEvent:4, pending:[]
-  };
+   };
+  }
+  var S = freshState();
   var PROD = [700, 700];
   var ETA = [[4, 2, 4, 5], [5, 3, 2, 4]]; // lead time (days) per lane: plants x DCs (Hokkaido/Kanto/Kansai/Kyushu)
   var DAILY = [110, 270, 180, 100], B2B = [80, 150, 100, 70], ALLOC_T = [800, 1500, 1000, 700], SHELF_T = [500, 1200, 800, 450];
@@ -1643,6 +1647,33 @@
     react:{} });
   S.events = 0;
   render();
+
+  function resetSim(){
+    COORD.timers.forEach(function(t){ t.done = true; if(t.id) clearTimeout(t.id); });
+    COORD.timers = []; COORD.active = false; COORD.live = null; COORD.prob = null;
+    COORD.history = []; COORD.openHistId = null; COORD.phase = 'idle'; COORD.lastText = null;
+    S = freshState();
+    histN = []; histW = []; histE = []; dayMark = 0;
+    LOG_ENTRIES = []; lastEvent = null;
+    $('coord-thread').innerHTML = '';
+    $('coord-flow').hidden = true;
+    $('coord-idle').hidden = false;
+    $('coord-bus').hidden = false;
+    $('coord-last').hidden = true;
+    ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
+    paintAgchips();
+    var chip = $('coord-chip');
+    chip.textContent = T('監視中', 'Monitoring'); chip.className = 'chip';
+    renderHist();
+    logEvent({ origin:'b1', lv:'info', lvLabel:'INFO', canon:'MonitoringStarted', impact:'—', impactEn:'—',
+      title:'モニタリング開始 — 全拠点（2工場 / 4DC / 4エリア）の連携を確認',
+      titleEn:'Monitoring started — link confirmed across all sites (2 plants / 4 DCs / 4 areas)',
+      react:{} });
+    S.events = 0;
+    render();
+    paintPlay();
+  }
+  $('btn-reset').addEventListener('click', resetSim);
 </script>
 </body>
 </html>
