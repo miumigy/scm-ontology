@@ -339,6 +339,20 @@
 
   @media(max-width:640px){ .h-m{display:none !important;} .invtable th:nth-child(4), .invtable td:nth-child(4){display:none;} }
   @media(max-width:640px){
+    .invtable{table-layout:fixed; width:100%;}
+    .invtable th{font-size:9px; padding:6px 2px;}
+    .invtable td{font-size:10.5px; padding:6px 2px; letter-spacing:-.03em;}
+    .invtable td.loc{padding-left:6px; font-size:11.5px; letter-spacing:0;}
+    .invtable td:last-child, .invtable th:last-child{padding-right:6px;}
+    .invtable tr:first-child th:first-child{width:25%;}
+    .invtable tr:first-child th{width:18.75%;}
+  }
+  @media(max-width:420px){
+    .invtable tr:first-child th:first-child{width:27%;}
+    .invtable tr:first-child th{width:18.25%;}
+    .invtable td.loc{font-size:11px;}
+  }
+  @media(max-width:640px){
     .topbar .wrap{gap:6px; position:relative;}
     .logo{flex:1 1 100%; padding-right:78px;}
     .topstat{gap:6px; font-size:10.5px;}
