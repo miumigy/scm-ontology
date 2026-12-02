@@ -22,6 +22,9 @@
   .topstat{display:flex; gap:14px; align-items:center; font-size:11.5px; color:var(--sub);}
   .topctl{display:flex; gap:8px; align-items:center; margin-left:auto;}
   .topctl .btn{white-space:nowrap;}
+  .langseg{display:inline-flex; border:1px solid var(--line); border-radius:99px; overflow:hidden; flex:none;}
+  .langseg button{background:transparent; border:0; color:var(--sub); font-size:11px; font-weight:600; padding:6px 10px; cursor:pointer; font-family:inherit;}
+  .langseg button.on{background:#2a3c5f; color:var(--tx); font-weight:800;}
   @media(min-width:900px){
     .topbar .wrap{display:grid; grid-template-columns:1fr auto 1fr; flex-wrap:nowrap;}
     .topstat{justify-self:center;}
@@ -325,7 +328,7 @@
       <button class="btn" id="btn-reset" aria-label="Reset"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 3.5V9h5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="btn primary" id="play" aria-label="一時停止"></button>
       <span class="speedwrap"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 16.5a8.5 8.5 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><line x1="12" y1="16.5" x2="15.6" y2="10.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.9" fill="currentColor"/></svg><select class="btn" id="sel-speed" aria-label="Speed"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></span>
-      <button class="btn" id="btn-lang">English</button>
+      <span class="langseg" role="group" aria-label="Language"><button type="button" id="lang-ja" class="on">日本語</button><button type="button" id="lang-en">English</button></span>
     </div>
   </div>
 </div>
@@ -532,7 +535,8 @@
       if(STR[k]) el.textContent = STR[k][LANG === 'en' ? 1 : 0];
     });
     $('tm-status').textContent = T('正常', 'Normal');
-    $('btn-lang').textContent = LANG === 'en' ? '日本語' : 'English';
+    $('lang-ja').classList.toggle('on', LANG !== 'en');
+    $('lang-en').classList.toggle('on', LANG === 'en');
     paintEventBtn();
     paintPlay();
     document.documentElement.lang = LANG === 'en' ? 'en' : 'ja';
@@ -1643,10 +1647,8 @@
     $('btn-event').textContent = (w <= 640 && LANG !== 'en') ? 'イベント発生' : T('イベントを発生させる', 'Trigger Event');
   }
   if(typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', paintEventBtn);
-  $('btn-lang').addEventListener('click', function(){
-    LANG = LANG === 'en' ? 'ja' : 'en';
-    applyLang();
-  });
+  $('lang-ja').addEventListener('click', function(){ if(LANG !== 'ja'){ LANG = 'ja'; applyLang(); } });
+  $('lang-en').addEventListener('click', function(){ if(LANG !== 'en'){ LANG = 'en'; applyLang(); } });
   paintEventBtn();
   initMap();
   logEvent({ origin:'b1', lv:'info', lvLabel:'INFO', canon:'MonitoringStarted', impact:'—', impactEn:'—',
