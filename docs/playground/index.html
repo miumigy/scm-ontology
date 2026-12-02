@@ -1090,7 +1090,7 @@
     COORD.timers.forEach(function(t){ if(!t.done && !t.id) schedT(t); });
   }
   var AGENTS = { a:'製造AI', b:'物流AI', c:'小売AI', sys:'合意成立 — 基準形に記録' };
-  var AGENTS_EN = { a:'Mfg. AI', b:'Logistics AI', c:'Retail AI', sys:'Consensus — recorded in canonical form' };
+  var AGENTS_EN = { a:'Manufacturing AI', b:'Logistics AI', c:'Retail AI', sys:'Consensus — recorded in canonical form' };
   var LOC_EN = { '配車遅延':'truck delay', '配車枠':'truck capacity', '生産残':'production backlog', '生産前倒し':'production pull-in', '検査結果':'inspection result', '棚在庫':'shelf stock', '棚卸差異':'cycle-count variance', '棚上限':'shelf cap', '棚カバー日数':'shelf coverage days', '所有在庫':'owned stock', '引当順位':'allocation order', '引当解放':'allocation release', '引当':'allocations', '売行き急増':'sales spike', '品質保留':'QA hold', '出荷可能数':'shippable qty', '出荷ロット':'shipment lot', '確保見込み':'secured outlook', '横持ち':'cross-dock', '合意':'sign-off', '影響':'impact on us', '対策':'countermeasure', '事象':'event', '在庫数':'stock count' };
   var TAG_EN = { '検知・共有':'Detected & shared', '影響を回答':'Impact assessed', '対策を提案':'Proposal', '条件を提示':'Condition proposed', '条件付きで合意':'Agreed with conditions', '条件を受けて合意':'Conditions accepted', '合意':'Agreed', '状況を共有':'Status update', '実行':'Executed' };
   function agentName(who){ return LANG === 'en' ? AGENTS_EN[who] : AGENTS[who]; }
