@@ -1736,6 +1736,7 @@ function showIdlePair(){
     }
   }
   $('btn-event').addEventListener('click', function(){
+    if(!S.running){ S.running = true; paintPlay(); } /* firing an event implies watching it happen: never leave the coordination frozen behind the pause */
     var wasActive = COORD.active;
     var def = wasActive ? null : fireEvent(true);
     var toast = $('toast');
