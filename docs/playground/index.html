@@ -240,6 +240,15 @@
   .sitetable td.loc small{display:block; font-family:var(--mono); font-size:9.5px; color:var(--dim); font-weight:400;}
   .sitetable td.txt{font-family:inherit; font-size:11px; font-weight:700;}
   @media(max-width:420px){ .sitetable{font-size:11px;} .sitetable th{font-size:9.5px; padding:2px 4px 5px;} .sitetable td{padding:6px 4px;} }
+  @media(max-width:640px){
+    .sitetable{font-size:10.5px;}
+    .sitetable th{font-size:9px; padding:2px 2px 5px;}
+    .sitetable th:first-child{padding-left:6px;}
+    .sitetable td{padding:6px 2px;}
+    .sitetable td.loc{padding-left:6px; font-size:11px;}
+    .sitetable td:last-child{padding-right:6px;}
+  }
+  .sitetable td .u{font-size:.6em; font-weight:700; color:var(--sub); margin-left:1px;}
   .agents{display:flex; gap:7px; margin-bottom:0;}
   .agent{flex:1 1 0; min-width:0; position:relative; background:var(--panel2); border:1px solid var(--line); border-top:3px solid var(--dim); border-radius:8px; padding:7px 9px 8px;}
   .agent.a{border-top-color:var(--acc);} .agent.b{border-top-color:var(--warn);} .agent.c{border-top-color:var(--ok);}
@@ -1521,22 +1530,22 @@ function showIdlePair(){
       c.marker.setOpacity(c.slot < Math.min(c.max, n) ? 1 : 0);
     });
     // table
-    $('t-a1-order').textContent = fmtq(S.plants[0].onOrder);
-    $('t-a2-order').textContent = fmtq(S.plants[1].onOrder);
+    $('t-a1-order').innerHTML = fmtqHTML(S.plants[0].onOrder);
+    $('t-a2-order').innerHTML = fmtqHTML(S.plants[1].onOrder);
     S.dcs.forEach(function(d, di){
       var p = 't-b' + (di + 1);
-      $(p + '-onhand').textContent = fmtq(onHandDC(di));
-      $(p + '-avail').textContent = fmtq(S.dcs[di].avail);
-      $(p + '-alloc').textContent = fmtq(S.dcs[di].alloc);
-      $(p + '-blocked').textContent = fmtq(S.dcs[di].blocked);
-      $(p + '-in').textContent = fmtq(inboundDC(di));
-      $('t-c' + (di + 1) + '-shelf').textContent = fmtq(S.shelf[di]);
-      $('t-c' + (di + 1) + '-in').textContent = fmtq(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
+      $(p + '-onhand').innerHTML = fmtqHTML(onHandDC(di));
+      $(p + '-avail').innerHTML = fmtqHTML(S.dcs[di].avail);
+      $(p + '-alloc').innerHTML = fmtqHTML(S.dcs[di].alloc);
+      $(p + '-blocked').innerHTML = fmtqHTML(S.dcs[di].blocked);
+      $(p + '-in').innerHTML = fmtqHTML(inboundDC(di));
+      $('t-c' + (di + 1) + '-shelf').innerHTML = fmtqHTML(S.shelf[di]);
+      $('t-c' + (di + 1) + '-in').innerHTML = fmtqHTML(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
     });
     $('t-onhand').textContent = fmtq(totOnHand() + shelfTot());
-    $('t-avail').textContent = fmtq(totAvail());
-    $('t-alloc').textContent = fmtq(totAlloc());
-    $('t-blocked').textContent = fmtq(totBlocked());
+    $('t-avail').innerHTML = fmtqHTML(totAvail());
+    $('t-alloc').innerHTML = fmtqHTML(totAlloc());
+    $('t-blocked').innerHTML = fmtqHTML(totBlocked());
     $('t-in').textContent = fmtq(transitSum());
     $('t-order').textContent = fmtq(totOnOrder());
     var dis = S.disputed.map(function(v, i){ return i; }).filter(function(i){ return S.disputed[i] > 0; });
@@ -1568,20 +1577,20 @@ function showIdlePair(){
       : T('平常', 'Normal');
     // per-site breakdown in company panels
     [0, 1].forEach(function(pi){
-      $('st-a' + (pi + 1) + '-order').textContent = fmtq(S.plants[pi].onOrder);
-      $('st-a' + (pi + 1) + '-transit').textContent = fmtq(sum(S.ship.filter(function(x){ return x.pi === pi; }), function(x){ return x.qty; }));
+      $('st-a' + (pi + 1) + '-order').innerHTML = fmtqHTML(S.plants[pi].onOrder);
+      $('st-a' + (pi + 1) + '-transit').innerHTML = fmtqHTML(sum(S.ship.filter(function(x){ return x.pi === pi; }), function(x){ return x.qty; }));
       var ln = $('st-a' + (pi + 1) + '-line');
       if(S.plants[pi].maintLeft > 0){ ln.textContent = T('保全停止中', 'Maintenance'); ln.style.color = 'var(--warn)'; }
       else { ln.textContent = T('稼働中', 'Running'); ln.style.color = 'var(--ok)'; }
     });
     S.dcs.forEach(function(d, di){
       var p = 'st-b' + (di + 1);
-      $(p + '-onhand').textContent = fmtq(onHandDC(di));
-      $(p + '-avail').textContent = fmtq(S.dcs[di].avail);
-      $(p + '-alloc').textContent = fmtq(S.dcs[di].alloc);
-      $(p + '-blocked').textContent = fmtq(S.dcs[di].blocked);
-      $('st-c' + (di + 1) + '-shelf').textContent = fmtq(S.shelf[di]);
-      $('st-c' + (di + 1) + '-in').textContent = fmtq(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
+      $(p + '-onhand').innerHTML = fmtqHTML(onHandDC(di));
+      $(p + '-avail').innerHTML = fmtqHTML(S.dcs[di].avail);
+      $(p + '-alloc').innerHTML = fmtqHTML(S.dcs[di].alloc);
+      $(p + '-blocked').innerHTML = fmtqHTML(S.dcs[di].blocked);
+      $('st-c' + (di + 1) + '-shelf').innerHTML = fmtqHTML(S.shelf[di]);
+      $('st-c' + (di + 1) + '-in').innerHTML = fmtqHTML(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
       var dm = $('st-c' + (di + 1) + '-dem');
       if(S.boost[di] > 1){ dm.textContent = T('急増 x', 'Surging x') + S.boost[di]; dm.style.color = 'var(--warn)'; }
       else { dm.textContent = T('平常', 'Normal'); dm.style.color = 'var(--sub)'; }
