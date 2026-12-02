@@ -282,13 +282,21 @@
 
   @media(max-width:640px){ .h-m{display:none !important;} .invtable th:nth-child(4), .invtable td:nth-child(4){display:none;} }
   @media(max-width:640px){
-    .topbar .wrap{gap:8px; position:relative;}
+    .topbar .wrap{gap:6px; position:relative;}
     .logo{flex:1 1 100%; padding-right:78px;}
     .topstat{gap:6px; font-size:10.5px;}
     .topstat>span:nth-of-type(1), .topstat>span:nth-of-type(3){display:none;}
     .topstat .daybadge{padding:2px 8px; white-space:nowrap; flex-shrink:0;}
     .topstat .daybadge [data-t="now"]{display:none;}
-    .topctl{gap:6px; flex-wrap:nowrap; margin-left:0;}
+    .topctl{gap:5px; flex-wrap:nowrap; margin-left:0;}
+    .topctl .speedwrap svg{display:none;}
+    #btn-reset{padding:6px 6px;}
+  @media(max-width:420px){
+    .topctl .btn{padding:6px 6px; font-size:10.5px;}
+    .topctl select.btn{padding:6px 2px;}
+    .topstat .daybadge{padding:2px 6px;}
+  }
+    #play{padding:6px 7px;}
     .coordlab{display:none;}
     #coord-chip{position:absolute; top:1px; right:14px;}
     .topctl .btn{padding:6px 8px; font-size:11px; white-space:nowrap;}
