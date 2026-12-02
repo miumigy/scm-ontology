@@ -743,7 +743,7 @@
 
   var dlTokens = {};
   var lastEvent = null;
-  var PHRASE_EN = { '出荷確認':'Shipment confirmed', '回転悪化':'Turnover worsening', '+1d 変更':'+1d change', '要・体制組直し':'Replanning needed', '在庫復帰':'Stock restored', '増加':'Increase', '検品待ち':'Awaiting inspection', '品質確認':'Quality check', '復帰':'Restored', '販売機会':'Sales opportunity', '影響なし':'No impact', '要注意':'Caution', '準備前倒し':'Prep moved up', '納期回復':'Schedule recovered', '係争中':'Disputed', '影響小':'Minor impact', '評価減':'Write-down', '検品完了':'Inspection done', '一時減':'Temporary drop', '解除':'Released', '一便 細る':'Lane volume drops', '係争終了':'Dispute closed', '決着':'Settled', '停止 1d':'Stopped 1d', '計画内':'As planned', '優先配分':'Priority allocation', '対策実行':'Countermeasure executed', '出荷増':'More shipments', '体制増強':'Capacity reinforced', '到着 +1d':'Arrival +1d', '監視':'Monitoring', '増加見込み':'Expected increase', '前倒し検討':'Considering expediting', '対象外':'Out of scope', '変化なし':'No change', '引当 +1,000':'Allocated +1,000', '受注確保':'Orders secured', '合格':'Passed', '振替手配':'Reroute arranged', '補填手配':'Cover arranged', '確定':'Confirmed', '損金確定':'Loss confirmed', '確度上昇':'Confidence up', '好材料':'Positive sign', '確認中':'Checking', '品質確認中':'Quality check in progress', '結果 2日後':'Result in 2d', '返品発生':'Returns occurred', '平常':'Normal', '補充急務':'Urgent refill', '販売ロス':'Lost sales' };
+  var PHRASE_EN = { '出荷確認':'Shipment confirmed', '回転悪化':'Turnover worsening', '+1d 変更':'+1d change', '要・体制組直し':'Replanning needed', '在庫復帰':'Stock restored', '増加':'Increase', '検品待ち':'Awaiting inspection', '品質確認':'Quality check', '復帰':'Restored', '販売機会':'Sales opportunity', '影響なし':'No impact', '要注意':'Caution', '準備前倒し':'Prep moved up', '納期回復':'Schedule recovered', '係争中':'Disputed', '影響小':'Minor impact', '評価減':'Write-down', '検品完了':'Inspection done', '一時減':'Temporary drop', '解除':'Released', '入荷減':'Inbound drops', '係争終了':'Dispute closed', '決着':'Settled', '停止 1d':'Stopped 1d', '計画内':'As planned', '優先配分':'Priority allocation', '対策実行':'Countermeasure executed', '出荷増':'More shipments', '体制増強':'Capacity reinforced', '到着 +1d':'Arrival +1d', '監視':'Monitoring', '増加見込み':'Expected increase', '前倒し検討':'Considering expediting', '対象外':'Out of scope', '変化なし':'No change', '引当 +1,000':'Allocated +1,000', '受注確保':'Orders secured', '合格':'Passed', '振替手配':'Reroute arranged', '補填手配':'Cover arranged', '確定':'Confirmed', '損金確定':'Loss confirmed', '確度上昇':'Confidence up', '好材料':'Positive sign', '確認中':'Checking', '品質確認中':'Quality check in progress', '結果 2日後':'Result in 2d', '返品発生':'Returns occurred', '平常':'Normal', '補充急務':'Urgent refill', '販売ロス':'Lost sales' };
   var CHIPSTATE = {};
   function react(who, row, delta, cls, chip){
     var r = $('row-' + who + '-' + row);
@@ -827,7 +827,7 @@
           origin:DCS[s.di].key, canon:'ShipmentDelayed → ReroutePlan',
           short:'輸送遅延（' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '）',
           title:'輸送遅延 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便（数量 ' + fmt(s.qty) + '個、到着 +1日）',
-          analysis:DCS[s.di].name + 'の引当可能は現行ペースで約' + dcov + '日分。遅延便の到着まで補充が細る',
+          analysis:DCS[s.di].name + 'の引当可能は現行ペースで約' + dcov + '日分。遅延便が着くまで補充が滞る',
           proposal:PLANTS[op].name + ' → ' + DCS[s.di].name + ' へ振替出荷 ' + fmt(rq) + '個（リードタイム ' + ETA[op][s.di] + '日）',
           execLabel:'振替出荷 ' + fmt(rq) + '個を手配（' + PLANTS[op].name + ' → ' + DCS[s.di].name + '）',
           shortEn:'Shipment delay (' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ')',
@@ -837,7 +837,7 @@
           execLabelEn:'Reroute arranged: ' + fmt(rq) + ' units (' + PLANTS[op].nameEn + ' → ' + DCS[s.di].nameEn + ')',
           dialogue:[
             { who:'b', tag:'検知・共有', body:'「配車遅延」を検知。' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便が到着 +1日、数量 ' + fmt(s.qty) + '個。基準形で全社に共有する。', loc:'配車遅延', can:'ShipmentDelayed', mean:'到着が予定より遅れる便がある' },
-            { who:'c', tag:'影響を回答', body:'受け取った。こちらの「棚カバー」で見ると ' + DCS[s.di].name + ' の引当可能は約' + dcov + '日分。遅延便が着くまで補充が細る。', loc:'棚カバー日数', can:'CoverageDays', mean:'今のペースで何日もつか' },
+            { who:'c', tag:'影響を回答', body:'受け取った。こちらの「棚カバー」で見ると ' + DCS[s.di].name + ' の引当可能は約' + dcov + '日分。遅延便が着くまで補充が滞る。', loc:'棚カバー日数', can:'CoverageDays', mean:'今のペースで何日もつか' },
             { who:'a', tag:'対策を提案', body:'では当社から振替を提案する。' + PLANTS[op].name + ' → ' + DCS[s.di].name + ' へ ' + fmt(rq) + '個、リードタイム ' + ETA[op][s.di] + '日。自社語の「出荷可能数」の範囲内だ。', loc:'出荷可能数', can:'AvailableQuantity', mean:'いま出せる数量' },
             { who:'b', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'車両は手配できる。ただし同便の荷と競合するので、振替は ' + fmt(rq) + '個までが条件。それで合意する。', loc:'配車枠', can:'CapacityConstraint', mean:'運べる上限の条件' },
             { who:'c', tag:'合意', tagCls:'agree', agree:true, body:'その到着なら棚は持つ。合意する。', loc:'棚在庫', can:'ShelfInventory', mean:'店舗に並んでいる在庫' },
@@ -1040,7 +1040,7 @@
           origin:DCS[di].key, canon:'QualityHold → CrossDockCover',
           short:'品質保留（' + DCS[di].name + '）',
           title:'品質保留 — ' + DCS[di].name + '（600個を保留へ移動）',
-          analysis:DCS[di].name + 'の引当可能が600個減り、担当エリアへの補充が細る',
+          analysis:DCS[di].name + 'の引当可能が600個減り、担当エリアへの補充が滞る',
           proposal:DCS[hd].name + ' から ' + DCS[di].name + ' へ横持ち補填 ' + fmt(hq) + '個（2日後に到着）',
           execLabel:'横持ち補填 ' + fmt(hq) + '個を手配（' + DCS[hd].name + ' → ' + DCS[di].name + '）',
           shortEn:'Quality hold (' + DCS[di].nameEn + ')',
@@ -1080,7 +1080,7 @@
           titleEn:'Planned maintenance — ' + PLANTS[pi].nameEn + ' line stopped (1 day, planned)',
           react:{
             a:{ 0:'prod', 1:'停止 1d', 2:'mid', 3:'計画内' },
-            b:{ 0:'arrival', 1:'一便 細る', 2:'mid', 3:'影響小' },
+            b:{ 0:'arrival', 1:'入荷減', 2:'mid', 3:'影響小' },
             c:{ 0:'secured', 1:'±0', 2:'good', 3:'影響なし' }
           }});
       } },
