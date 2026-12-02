@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCM Control Tower — Canonical Inventory Monitor</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --bg:#0d1420; --panel:#141f30; --panel2:#182639; --line:#26334a; --line2:#1d2a3f;
+    --tx:#d7e1ee; --sub:#8494ab; --dim:#5d6f88;
+    --acc:#4da3ff; --ok:#3fb96f; --warn:#e0a93e; --bad:#e05d4f;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--tx); line-height:1.5; padding:0 0 40px; font-size:13px; line-break:strict; word-break:auto-phrase; -webkit-text-size-adjust:100%;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 14px;}
+
+  .topbar{background:#0a101b; border-bottom:1px solid var(--line); padding:10px 0;}
+  .topbar .wrap{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  .logo{font-weight:800; font-size:15px; letter-spacing:.02em;}
+  .logo span{color:var(--acc);}
+  .logo small{display:block; font-weight:400; color:var(--sub); font-size:10.5px; letter-spacing:.08em;}
+  .topmeta{margin-left:auto; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:11.5px; color:var(--sub);}
+  .topmeta b{color:var(--tx); font-family:var(--mono); font-weight:600;}
+  .topmeta .daybadge{background:var(--panel2); border:1px solid var(--line); padding:3px 11px; border-radius:99px;}
+  .topmeta .daybadge b{font-size:13.5px;}
+  .livedot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ok); margin-right:5px; animation:blink 2s infinite;}
+  @keyframes blink{0%,100%{opacity:1;} 50%{opacity:.35;}}
+  .btn{background:var(--panel2); color:var(--tx); border:1px solid var(--line); border-radius:6px; padding:7px 13px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;}
+  .btn svg{display:block;}
+  #play{padding:7px 11px;}
+  .speedwrap{display:inline-flex; align-items:center; gap:5px; color:var(--sub);}
+  .speedwrap select{color:var(--tx);}
+  .btn.primary{background:var(--acc); border-color:var(--acc); color:#08131f;}
+  .btn:active{transform:translateY(1px);}
+  .btn.fired{background:var(--ok); border-color:var(--ok); color:#08131f;}
+  .toast{display:none; margin-top:10px; background:var(--panel2); border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:8px; padding:9px 13px; font-size:12px; text-wrap:balance;}
+  .toast.show{display:block; animation:toastin .25s ease;}
+  @keyframes toastin{from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:none;}}
+  .toast .th{font-weight:800; margin-right:8px; color:var(--sub); font-size:11px; letter-spacing:.05em;}
+
+  .itemline{display:flex; gap:8px 20px; flex-wrap:wrap; padding:12px 0 4px; font-size:12px; color:var(--sub);}
+  .itemline b{color:var(--tx);}
+  .itemline .mono{font-family:var(--mono);}
+  .nw{white-space:nowrap;}
+
+  .kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px;}
+  @media(min-width:900px){.kpis{grid-template-columns:repeat(6,1fr);}}
+  .kpi{background:var(--panel); border:1px solid var(--line2); border-radius:8px; padding:9px 12px;}
+  .kpi .t{font-size:11px; color:var(--sub); font-weight:700;}
+  .kpi .t span{display:block; font-size:9px; letter-spacing:.09em; color:var(--dim); font-weight:600; margin-top:1px;}
+  .kpi .v{font-size:20px; font-weight:700; font-family:var(--mono); margin-top:2px;}
+  .kpi .v small{font-size:11px; color:var(--sub); font-family:inherit;}
+
+  .grid{display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px;}
+  @media(min-width:900px){.grid{grid-template-columns:7fr 5fr;}}
+  .panel{background:var(--panel); border:1px solid var(--line2); border-radius:8px; overflow:hidden;}
+  .panel .ph{display:flex; justify-content:space-between; align-items:baseline; gap:4px 12px; flex-wrap:wrap; padding:8px 13px; border-bottom:1px solid var(--line2); background:var(--panel2);}
+  .panel .ph .t{font-size:12px; font-weight:800; letter-spacing:.04em; text-wrap:balance;}
+  .panel .ph .t small{margin-left:8px; font-weight:400; color:var(--sub); font-size:10.5px; letter-spacing:.02em;}
+  html[lang="en"] .kpi .t span[data-t] + span{display:none;}
+  .panel .ph .s{font-size:10.5px; color:var(--sub); font-family:var(--mono);}
+
+  /* ---- map (Leaflet / real map) ---- */
+  #map{height:400px; background:#0a1322;}
+  @media(max-width:759px){ #map{height:430px;} }
+  .leaflet-container{font-family:inherit;}
+  .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.85) contrast(.94) saturate(.42);}
+  .leaflet-control-attribution{background:rgba(10,19,32,.72) !important; color:#54687f !important; font-size:9px !important; padding:1px 6px;}
+  .leaflet-control-attribution a{color:#54687f !important;}
+  .siteicon{background:none; border:none;}
+  .sitepill{position:relative; width:137px; background:rgba(13,22,37,.93); border:1px solid var(--line); border-radius:8px; padding:8px 11px; box-shadow:0 4px 14px rgba(0,0,0,.45); color:var(--tx);}
+  .sitepill::after{content:""; position:absolute; left:50%; bottom:-7px; transform:translateX(-50%); border:7px solid transparent; border-top-color:rgba(13,22,37,.93); border-bottom:none;}
+  .sitepill.hit{animation:mnhit 1s ease 2;}
+  @keyframes mnhit{0%,100%{border-color:var(--line);} 50%{border-color:var(--warn);}}
+  .sp-head{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:800; white-space:nowrap;}
+  .sp-ic{display:inline-flex; flex:none;}
+  .sp-ic svg{width:14px; height:14px; display:block;}
+  .sp-head .dot{width:7px; height:7px; border-radius:50%; background:var(--ok); flex:none;}
+  .sp-code{font-size:9.5px; color:var(--dim); font-family:var(--mono); font-weight:400;}
+  .sp-row{display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin-top:5px;}
+  .sp-row span{color:var(--sub); font-size:10.5px; font-weight:700; white-space:nowrap;}
+  .sp-row b{font-family:var(--mono); font-size:17px; font-weight:700;}
+  .sp-sub{font-size:10.5px; margin-top:3px; color:var(--sub); font-weight:700;}
+  .cont{width:17px; height:12px; border-radius:2.5px; box-shadow:0 1px 5px rgba(0,0,0,.5);}
+  .routett{background:rgba(11,19,32,.9) !important; border:1px solid var(--line2) !important; color:var(--sub) !important; font-size:10.5px !important; font-weight:700; border-radius:999px !important; padding:2px 11px !important; box-shadow:0 2px 8px rgba(0,0,0,.4) !important;}
+  .routett::before{display:none !important;}
+  .routett b{font-family:var(--mono); color:var(--tx); font-size:12.5px; margin-left:4px;}
+  html[lang="en"] .sitepill{width:147px;}
+  html[lang="en"] .sp-row b{font-size:15px;}
+  .mapnote{padding:7px 13px 10px; font-size:10.5px; color:var(--dim); word-break:normal;}
+  @media(max-width:759px){
+    .sitepill{width:97px; padding:6px 7px;}
+    .sp-ic svg{width:11.5px; height:11.5px;}
+    .sp-head{font-size:10px;}
+    .sp-code{display:none;}
+    .sp-row span{font-size:9px;}
+    .sp-row b{font-size:13.5px;}
+    .sp-sub{font-size:8.5px;}
+    html[lang="en"] .sitepill{width:107px;}
+    html[lang="en"] .sp-head{font-size:9.5px;}
+    html[lang="en"] .sp-row span{font-size:8px;}
+    html[lang="en"] .sp-row b{font-size:12px;}
+  }
+
+  .sparkrow{padding:10px 13px 12px; border-top:1px solid var(--line2);}
+  .sparkrow .st{font-size:11px; color:var(--sub); font-weight:700;}
+  .sparkrow .st-legs{display:flex; gap:16px; flex-wrap:nowrap; margin-top:3px;}
+  .sparkrow .st-l{display:inline-flex; align-items:center; font-size:10.5px; white-space:nowrap;}
+  .sparkrow .sw{display:inline-block; width:16px; border-top:2.5px solid; margin-right:5px;}
+  .sparkrow .sw-a{border-color:var(--ok);} .sparkrow .sw-s{border-color:var(--acc);} .sparkrow .sw-w{border-color:var(--warn);} .sparkrow .sw-d{border-top-style:dashed; border-color:#ff7a7a;}
+  .sparkrow .st-l.w{color:var(--warn);} .sparkrow .st-l.d{color:#ff9a9a;}
+  #leg-worst{color:var(--sub); margin-left:4px; font-family:var(--mono); font-size:10px;}
+  html[lang="en"] .sparkrow .st-legs{gap:9px;}
+  html[lang="en"] .sparkrow .st-l{font-size:9.5px;}
+  html[lang="en"] #leg-worst{font-size:9px;}
+  .sparkrow .st-l.a{color:var(--ok);} .sparkrow .st-l.s{color:var(--acc);}
+  #spark{width:100%; height:64px; display:block; margin-top:6px;}
+  .spark-axis{display:flex; justify-content:space-between; font-family:var(--mono); font-size:9.5px; color:var(--dim); margin-top:3px; padding:0 2px;}
+
+  table{width:100%; border-collapse:collapse; font-size:12px;}
+  th{text-align:right; color:var(--sub); font-weight:700; font-size:11px; padding:7px 10px; border-bottom:1px solid var(--line2); white-space:nowrap;}
+  th:first-child, td:first-child{text-align:left;}
+  td{padding:7px 10px; border-bottom:1px solid #1a2639; text-align:right; font-family:var(--mono); white-space:nowrap;}
+  td.loc{font-family:inherit; font-weight:700;}
+  td.loc small{display:block; font-weight:400; color:var(--dim); font-size:10px; font-family:var(--mono);}
+  tr:last-child td{border-bottom:none;}
+  tr.total td{background:#101a2a; font-weight:700; color:var(--tx);}
+  .st-disputed{color:var(--bad); font-weight:700;}
+
+  .sysgrid{display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px;}
+  @media(min-width:900px){.sysgrid{grid-template-columns:repeat(3,1fr);}}
+  .sys .ph .t small{display:block; font-weight:400; color:var(--sub); font-size:10.5px;}
+  .sys .ph{flex-wrap:nowrap;}
+  #coord-panel .ph{flex-wrap:nowrap;}
+  #coord-panel .ph .t{min-width:0;}
+  #coord-chip{flex-shrink:0; white-space:nowrap;}
+  .coordlab{font-size:10.5px; color:var(--sub); font-weight:700; margin-left:2px;}
+  html[lang="en"] #coord-panel .ph .t small{display:block; margin-left:0;}
+  .sys .ph .t{min-width:0;}
+  .sys .ph .sysstat{flex-shrink:0; text-align:right;}
+  .conn{font-size:10.5px; color:var(--ok); font-family:var(--mono);}
+  .mrow{display:grid; grid-template-columns:1fr auto; column-gap:10px; align-items:baseline; padding:7px 13px; border-bottom:1px solid #1a2639;}
+  .mrow:last-child{border-bottom:none;}
+  .mrow .lb{color:var(--sub); font-size:11.5px; font-weight:700;}
+  .mrow .lb small{display:block; font-size:10px; color:var(--dim); font-weight:400;}
+  .mrow .vl{font-family:var(--mono); font-weight:700; font-size:14.5px; text-align:right; white-space:nowrap;}
+  .mrow .dl{font-size:11px; font-weight:800; font-family:var(--mono); opacity:0; transition:opacity .4s; white-space:nowrap; margin-right:9px;}
+  .mrow .dl.show{opacity:1;}
+  .dl.good{color:var(--ok);} .dl.mid{color:var(--warn);} .dl.bad{color:var(--bad);}
+  .mrow.fl-good{animation:flg 2.8s ease;} .mrow.fl-mid{animation:flm 2.8s ease;} .mrow.fl-bad{animation:flb 2.8s ease;}
+  @keyframes flg{0%,55%{background:rgba(63,185,111,.13);} 100%{background:transparent;}}
+  @keyframes flm{0%,55%{background:rgba(224,169,62,.13);} 100%{background:transparent;}}
+  @keyframes flb{0%,55%{background:rgba(224,93,79,.15);} 100%{background:transparent;}}
+  @media(max-width:420px){ .mrow .vl{font-size:13.5px;} .mrow .dl{font-size:10px; margin-right:7px;} }
+  .chip{font-size:10.5px; font-weight:800; border-radius:4px; padding:2px 9px; background:#22314a; color:var(--sub); white-space:nowrap; display:inline-block; margin-top:3px;}
+  .chip.good{background:rgba(63,185,111,.16); color:var(--ok);}
+  .chip.mid{background:rgba(224,169,62,.16); color:var(--warn);}
+  .chip.bad{background:rgba(224,93,79,.18); color:var(--bad);}
+
+  .logscroll{height:300px; overflow-y:auto;}
+  .logtable{table-layout:fixed; word-break:normal;}
+  .logtable .lhead th{position:sticky; top:0; background:var(--panel); z-index:2;}
+  .logtable th:nth-child(1){width:56px;}
+  .logtable th:nth-child(2){width:72px; text-align:right;}
+  .logtable td:nth-child(2){text-align:right;}
+  .logtable th:nth-child(4){width:112px;}
+  .logtable th{padding:7px 8px;}
+  .logtable td{font-family:inherit; text-align:left; white-space:normal; padding:7px 8px;}
+  @media(max-width:640px){
+    #coord-panel .ph .t small{display:block; margin-left:0;}
+    .logscroll{height:330px;}
+    .logtable{display:block; table-layout:auto; font-size:11.5px;}
+    .logtable .lhead{display:none;}
+    #logbody{display:block;}
+    #logbody tr{display:block; position:relative; padding:7px 10px 8px; border-bottom:1px solid #1a2639;}
+    #logbody td:nth-child(2){position:absolute; right:10px; top:7px;}
+    #logbody td{display:inline; border-bottom:none; padding:0; font-size:11.5px;}
+    #logbody td.tm{font-size:11px; margin-right:9px;}
+    #logbody td.ttl{display:block; margin-top:3px; font-size:12.5px; line-height:1.55;}
+  }
+  .logtable td.tm{font-family:var(--mono); color:var(--sub); white-space:nowrap;}
+  .logtable td.im{font-family:var(--mono); white-space:nowrap; text-align:right;}
+  .logtable .canon{font-family:var(--mono); font-size:10.5px; color:var(--dim); overflow-wrap:anywhere;}
+  .lv{font-size:10px; font-weight:800; border-radius:4px; padding:1px 7px; letter-spacing:.05em; white-space:nowrap;}
+  .lv.info{background:rgba(77,163,255,.15); color:var(--acc);}
+  .lv.warn{background:rgba(224,169,62,.16); color:var(--warn);}
+  .lv.alert{background:rgba(224,93,79,.18); color:var(--bad);}
+  .lv.good{background:rgba(63,185,111,.16); color:var(--ok);}
+  .lv.coord{background:rgba(180,140,255,.16); color:#b48cff;}
+  .sitepill.below::after{top:-7px; bottom:auto; border-top:none; border-top-color:transparent; border-bottom:7px solid rgba(13,22,37,.93);}
+  .coord-prob{font-size:12.5px; font-weight:700;}
+  .coord-prob .canon{color:#b48cff; font-family:var(--mono); font-size:10.5px; font-weight:400; display:block; margin-top:2px;}
+  .coord-steps{display:flex; flex-direction:column; gap:7px; margin-top:11px;}
+  .cstep{display:flex; gap:9px; align-items:flex-start; font-size:12px; color:var(--dim);}
+  .cstep .cdot{flex:none; width:9px; height:9px; border-radius:50%; border:2px solid var(--dim); margin-top:3px;}
+  .cstep.done{color:var(--sub);} .cstep.done .cdot{background:var(--ok); border-color:var(--ok);}
+  .cstep.act{color:var(--tx);} .cstep.act .cdot{border-color:#b48cff; background:#b48cff; animation:cpulse 1s infinite;}
+  @keyframes cpulse{0%,100%{opacity:1;} 50%{opacity:.35;}}
+  .cstep .cd{color:var(--sub); font-weight:400;}
+  #coord-panel{word-break:normal;}
+  .coord-idle{font-size:12px; color:var(--sub); line-height:1.7;}
+  .sitesec{padding:9px 13px 3px; font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--dim);}
+  .sitetable{width:100%; border-collapse:collapse; font-size:11.5px;}
+  .sitetable th{color:var(--dim); font-weight:700; font-size:10px; text-align:right; padding:2px 6px 5px; white-space:nowrap;}
+  .sitetable th:first-child{text-align:left; padding-left:13px;}
+  .sitetable td{font-family:var(--mono); font-weight:700; text-align:right; padding:6px 6px; border-top:1px solid #1a2639; white-space:nowrap;}
+  .sitetable td:last-child{padding-right:13px;}
+  .sitetable td.loc{font-family:inherit; text-align:left; padding-left:13px; font-weight:700; color:var(--sub);}
+  .sitetable td.loc small{display:block; font-family:var(--mono); font-size:9.5px; color:var(--dim); font-weight:400;}
+  .sitetable td.txt{font-family:inherit; font-size:11px; font-weight:700;}
+  @media(max-width:420px){ .sitetable{font-size:11px;} .sitetable th{font-size:9.5px; padding:2px 4px 5px;} .sitetable td{padding:6px 4px;} }
+  .agents{display:flex; gap:7px; margin-bottom:10px;}
+  .agent{flex:1 1 0; min-width:0; position:relative; background:var(--panel2); border:1px solid var(--line); border-top:3px solid var(--dim); border-radius:8px; padding:7px 9px 8px;}
+  .agent.a{border-top-color:var(--acc);} .agent.b{border-top-color:var(--warn);} .agent.c{border-top-color:var(--ok);}
+  .agent .an{font-size:11.5px; font-weight:800; white-space:nowrap; display:flex; align-items:center;}
+  html[lang="en"] .agent .an{font-size:10.5px; letter-spacing:-.01em; white-space:normal; text-wrap:balance; line-height:1.3;}
+  .agent .an .live{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--dim); margin-left:6px; flex:none;}
+  .agent.on .an .live{background:#b48cff; animation:cpulse 1s infinite;}
+  .agent.agreed .an .live{background:var(--ok); animation:none; box-shadow:0 0 9px rgba(63,185,111,.9);}
+  .agent .av{font-size:10px; color:var(--dim); line-height:1.55; margin-top:2px;}
+  .agent .av b{color:var(--sub); font-weight:400;}
+  #coord-bus[hidden]{display:none;}
+  .aiicons{margin-left:auto; display:flex; gap:5px; flex:none; align-self:center;}
+  .aiic{width:21px; height:21px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:1px solid;}
+  .aiic.a{color:#4da3ff; background:rgba(77,163,255,.13); border-color:rgba(77,163,255,.45);}
+  .aiic.b{color:#ffb454; background:rgba(255,180,84,.13); border-color:rgba(255,180,84,.45);}
+  .aiic.c{color:#3fb96f; background:rgba(63,185,111,.13); border-color:rgba(63,185,111,.45);}
+  .busline{display:flex; align-items:center; justify-content:center; gap:6px 10px; flex-wrap:wrap; margin:0 2px 11px; padding:7px 10px; color:#b48cff; font-size:10.5px; border:1px dashed rgba(180,140,255,.4); border-radius:8px; background:rgba(180,140,255,.05);}
+  .busline > span{white-space:nowrap;}
+  .busline .mono{font-size:10px; background:rgba(180,140,255,.16); border:1px solid rgba(180,140,255,.45); border-radius:99px; padding:2px 9px; font-weight:700;}
+  .thread{display:flex; flex-direction:column; gap:8px; height:300px; overflow-y:auto; overscroll-behavior:contain; padding-right:2px;}
+  @media(min-width:760px){ .thread{height:340px;} }
+  .amsg{background:var(--panel2); border:1px solid var(--line); border-left:3px solid var(--dim); border-radius:8px; padding:8px 10px 9px; animation:msgin .3s ease-out;}
+  .amsg.a{border-left-color:var(--acc);} .amsg.b{border-left-color:var(--warn);} .amsg.c{border-left-color:var(--ok);}
+  .amsg.sys{border-left-color:#b48cff; background:rgba(180,140,255,.07);}
+  @keyframes msgin{from{opacity:0; transform:translateY(5px);} to{opacity:1; transform:none;}}
+  .amsg .ah{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .amsg .who{font-size:11px; font-weight:800; white-space:nowrap;}
+  .amsg.a .who{color:var(--acc);} .amsg.b .who{color:var(--warn);} .amsg.c .who{color:var(--ok);} .amsg.sys .who{color:#b48cff;}
+  .amsg .tag{font-size:9.5px; font-weight:800; letter-spacing:.04em; color:var(--dim); white-space:nowrap;}
+  .amsg .tag.agree{color:var(--ok);} .amsg .tag.cond{color:var(--warn);}
+  .amsg .ab{font-size:12px; line-height:1.65; margin-top:3px;}
+  .xlate{display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:6px; font-size:10.5px; color:var(--sub); background:rgba(13,22,37,.55); border-radius:6px; padding:5px 8px;}
+  .xlate .loc{color:var(--tx);}
+  .xlate .can{font-family:var(--mono); color:#b48cff; font-size:10px;}
+  .xlate .arr{color:var(--dim);}
+  .hist-row{display:flex; justify-content:space-between; align-items:baseline; gap:8px; width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:11.5px; color:var(--tx); cursor:pointer; text-align:left; font-family:inherit; margin-top:7px;}
+  .hist-row .hd{font-family:var(--mono); color:#b48cff; font-size:10.5px; white-space:nowrap;}
+  .hist-row .rs{color:var(--sub); font-size:11px;}
+  .hist-detail{margin-top:7px; display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto; padding-right:2px;}
+  .hist-detail[hidden]{display:none;}
+  .hist-head{display:flex; justify-content:space-between; align-items:baseline; width:100%; background:none; border:none; padding:9px 0 3px; font-family:inherit; cursor:pointer;}
+  .hist-head .t{font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--dim);}
+  .hist-head .tg{font-size:10.5px; color:#b48cff; font-family:var(--mono); white-space:nowrap;}
+  #coord-hist-body[hidden]{display:none;}
+  .typing{font-size:11px; color:var(--dim); padding:2px 4px;}
+  .typing i{font-style:normal; animation:cpulse 1s infinite;}
+  .coord-last{font-size:11.5px; color:var(--sub); margin-top:10px; border-top:1px solid var(--line2); padding-top:8px;}
+  .logtable td.ttl{}
+
+  @media(max-width:640px){ .h-m{display:none !important;} .invtable th:nth-child(4), .invtable td:nth-child(4){display:none;} }
+  @media(max-width:640px){
+    .topbar .wrap{gap:8px;}
+    .topmeta{width:100%; flex-wrap:nowrap; gap:6px; font-size:10.5px;}
+    .topbar .wrap{position:relative;}
+    .coordlab{display:none;}
+    #coord-chip{position:absolute; top:1px; right:14px;}
+    .topmeta>span:nth-of-type(1), .topmeta>span:nth-of-type(3){display:none;}
+    .topmeta .daybadge{padding:2px 8px; white-space:nowrap; flex-shrink:0;}
+    .topmeta .daybadge [data-t="now"]{display:none;}
+    .topmeta .btn{padding:6px 8px; font-size:11px; white-space:nowrap;}
+    .topmeta select.btn{padding:6px 3px;}
+    html[lang="en"] .invtable th{font-size:9.5px; padding:7px 5px;}
+    html[lang="en"] .invtable td{padding:7px 5px; font-size:11px;}
+    html[lang="en"] .invtable td.loc{font-size:11px;}
+  }
+  footer{margin-top:20px; text-align:center; color:var(--dim); font-size:11.5px; padding:0 14px;}
+  footer a{color:var(--acc); text-decoration:none; font-weight:700;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="logo">SCM CONTROL TOWER <span>/</span> Canonical Inventory Monitor<small>SCM ONTOLOGY — INTEGRATED INVENTORY &amp; EVENT MONITORING</small></div>
+    <div class="topmeta">
+      <span><span class="livedot"></span><span data-t="status">連携ステータス</span> <b id="tm-status">正常</b></span>
+      <span class="daybadge"><span data-t="now">現在</span> <b id="tm-day">Day 0</b></span>
+      <span><span data-t="evTotal">イベント累計</span> <b id="tm-events">0</b></span>
+      <button class="btn" id="btn-event">イベントを発生させる</button>
+      <button class="btn primary" id="play" aria-label="一時停止"></button>
+      <span class="speedwrap"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 16.5a8.5 8.5 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><line x1="12" y1="16.5" x2="15.6" y2="10.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.9" fill="currentColor"/></svg><select class="btn" id="sel-speed" aria-label="Speed"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></span>
+      <button class="btn" id="btn-lang">English</button>
+      <span class="coordlab" data-t="coordLab">協調</span><span class="chip" id="coord-chip">監視中</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="toast" id="toast"></div>
+  <div class="itemline">
+    <span><span data-t="assort">取扱品目</span> <b class="nw" data-t="assortV">全1,240 SKU（日用品）</b> / <span data-t="unit">管理単位</span> <b data-t="pcs">個</b></span>
+    <span><span data-t="item">追跡品目</span> <b class="mono">LD-0900</b> <b class="nw" data-t="itemName">液体洗濯洗剤 つめかえ 900g</b></span>
+    <span><span data-t="scope">対象範囲</span> <b><span class="nw" data-t="scopeM">製造 2工場</span> / <span class="nw" data-t="scopeL">物流 4DC（3PL委託）</span> / <span class="nw" data-t="scopeR">小売 4地域</span></b></span>
+    <span><span data-t="model">在庫モデル</span> <b class="mono">InventoryPosition (canonical)</b></span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="t"><span data-t="kAvail">引当可能</span><span>AVAILABLE</span></div><div class="v" id="k-avail">5,700</div></div>
+    <div class="kpi"><div class="t"><span data-t="kAlloc">引当済</span><span>ALLOCATED</span></div><div class="v" id="k-alloc">4,000</div></div>
+    <div class="kpi"><div class="t"><span data-t="kTransit">輸送中</span><span>IN-TRANSIT</span></div><div class="v" id="k-transit">2,500</div></div>
+    <div class="kpi"><div class="t"><span data-t="kOrder">発注残</span><span>ON-ORDER</span></div><div class="v" id="k-order">2,000</div></div>
+    <div class="kpi"><div class="t"><span data-t="kOnHand">実在庫</span><span>ON HAND</span></div><div class="v" id="k-onhand">12,650</div></div>
+    <div class="kpi"><div class="t"><span data-t="kCover">供給カバー日数</span><span>COVERAGE</span></div><div class="v" id="k-cover">— <small>日</small></div></div>
+  </div>
+
+  <div class="panel" id="coord-panel" style="margin-top:10px;">
+    <div class="ph"><span class="t"><span data-t="coordTitle">協調解決コンソール</span><small>agent-to-agent coordination</small></span><span class="aiicons"><span class="aiic a"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 8V4.5"/><circle cx="12" cy="3.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="13" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 16.8h5"/></svg></span><span class="aiic b"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 8V4.5"/><circle cx="12" cy="3.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="13" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 16.8h5"/></svg></span><span class="aiic c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 8V4.5"/><circle cx="12" cy="3.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="13" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 16.8h5"/></svg></span></span></div>
+    <div style="padding:11px 13px 13px;">
+      <div class="agents">
+        <div class="agent a" id="agent-a"><div class="an"><span data-t="agentA">製造AI</span><span class="live"></span></div><div class="av"><span data-t="local">自社語：</span><b><span class="nw" data-t="vocabA1">出荷可能数</span><span data-t="vocabSep">・</span><span class="nw" data-t="vocabA2">生産残</span></b></div></div>
+        <div class="agent b" id="agent-b"><div class="an"><span data-t="agentB">物流AI</span><span class="live"></span></div><div class="av"><span data-t="local">自社語：</span><b><span class="nw" data-t="vocabB1">在庫数</span><span data-t="vocabSep">・</span><span class="nw" data-t="vocabB2">引当</span></b></div></div>
+        <div class="agent c" id="agent-c"><div class="an"><span data-t="agentC">小売AI</span><span class="live"></span></div><div class="av"><span data-t="local">自社語：</span><b><span class="nw" data-t="vocabC1">棚在庫</span><span data-t="vocabSep">・</span><span class="nw" data-t="vocabC2">確保見込み</span></b></div></div>
+      </div>
+      <div class="busline" id="coord-bus"><span data-t="bus1">意味は基準形で共有</span><span class="mono">canonical bus</span><span data-t="bus2">各社の言葉はそのまま</span></div>
+      <div class="coord-idle" id="coord-idle" data-t="idle">問題が起きると、3社のAIが自社の言葉のまま、基準形を介して条件を付け合い、合意して実行します。</div>
+      <div id="coord-flow" hidden>
+        <div class="coord-prob" id="coord-prob"></div>
+        <div class="thread" id="coord-thread" style="margin-top:10px;"></div>
+      </div>
+      <div class="coord-last" id="coord-last" hidden></div>
+      <div id="coord-hist" hidden>
+        <button class="hist-head" id="coord-hist-head" type="button"><span class="t"><span data-t="histHead">過去の協調解決</span><span data-t="histL">（</span><span id="coord-hist-n">0</span><span data-t="histUnit">件</span><span data-t="histR">）</span><span data-t="histTap">— タップで対話を表示</span></span><span class="tg" id="coord-hist-tg">開く</span></button>
+        <div id="coord-hist-body" hidden><div id="coord-hist-list"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="ph"><span class="t"><span class="nw" data-t="mapT1">サプライチェーン・マップ</span> / <span class="nw" data-t="mapT2">拠点別在庫状況（基準形）</span></span><span class="s">unit: pcs</span></div>
+      <div id="map"></div>
+      <div class="mapnote" data-t="mapnote">実地図（OpenStreetMap）上に拠点と輸送ルートを表示。コンテナは実出荷に対応し、リードタイムは2〜5日です。</div>
+      <table class="invtable">
+        <tr><th data-t="thSite">拠点</th><th data-t="thOnhand">実在庫</th><th data-t="thAvail">引当可能</th><th data-t="thAlloc">引当済</th><th class="h-m" data-t="thBlocked">保留</th><th data-t="thInbound">入荷予定</th><th data-t="thOrder">発注残</th></tr>
+        <tr><td class="loc"><span data-t="sChiba">千葉工場</span><small>PLT-CHB</small></td><td>—</td><td>—</td><td>—</td><td class="h-m">—</td><td>—</td><td id="t-a1-order">2,000</td></tr>
+        <tr><td class="loc"><span data-t="sAichi">愛知工場</span><small>PLT-AIC</small></td><td>—</td><td>—</td><td>—</td><td class="h-m">—</td><td>—</td><td id="t-a2-order">1,400</td></tr>
+        <tr><td class="loc"><span data-t="sHkdDC">北海道DC</span><small>DC-HKD</small></td><td id="t-b1-onhand">1,800</td><td id="t-b1-avail">1,000</td><td id="t-b1-alloc">800</td><td class="h-m" id="t-b1-blocked">0</td><td id="t-b1-in">500</td><td>—</td></tr>
+        <tr><td class="loc"><span data-t="sKntDC">関東DC</span><small>DC-KNT</small></td><td id="t-b2-onhand">3,800</td><td id="t-b2-avail">2,300</td><td id="t-b2-alloc">1,500</td><td class="h-m" id="t-b2-blocked">0</td><td id="t-b2-in">950</td><td>—</td></tr>
+        <tr><td class="loc"><span data-t="sKnsDC">関西DC</span><small>DC-KNS</small></td><td id="t-b3-onhand">2,500</td><td id="t-b3-avail">1,500</td><td id="t-b3-alloc">1,000</td><td class="h-m" id="t-b3-blocked">0</td><td id="t-b3-in">550</td><td>—</td></tr>
+        <tr><td class="loc"><span data-t="sKysDC">九州DC</span><small>DC-KYS</small></td><td id="t-b4-onhand">1,600</td><td id="t-b4-avail">900</td><td id="t-b4-alloc">700</td><td class="h-m" id="t-b4-blocked">0</td><td id="t-b4-in">500</td><td>—</td></tr>
+        <tr><td class="loc"><span data-t="sHkdR">小売 北海道</span><small>RTL-HKD</small></td><td id="t-c1-shelf">500</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c1-in">0</td><td>—</td></tr>
+        <tr><td class="loc"><span data-t="sKntR">小売 首都圏</span><small>RTL-KNT</small></td><td id="t-c2-shelf">1,200</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c2-in">0</td><td>—</td></tr>
+        <tr><td class="loc"><span data-t="sKnsR">小売 関西</span><small>RTL-KNS</small></td><td id="t-c3-shelf">800</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c3-in">0</td><td>—</td></tr>
+        <tr><td class="loc"><span data-t="sKysR">小売 九州</span><small>RTL-KYS</small></td><td id="t-c4-shelf">450</td><td>—</td><td>—</td><td class="h-m">—</td><td id="t-c4-in">0</td><td>—</td></tr>
+        <tr class="total"><td class="loc" data-t="totalRow">合計（基準形）</td><td id="t-onhand">12,650</td><td id="t-avail">5,700</td><td id="t-alloc">4,000</td><td class="h-m" id="t-blocked">0</td><td id="t-in">2,500</td><td id="t-order">3,400</td></tr>
+      </table>
+      <div class="sparkrow">
+        <div class="st"><span data-t="sparkT">カバー日数の推移（直近60日）</span><div class="st-legs"><span class="st-l s"><i class="sw sw-s"></i><span data-t="legS">全体カバー</span></span><span class="st-l w"><i class="sw sw-w"></i><span data-t="legA">最逼迫エリア</span><span id="leg-worst"></span></span><span class="st-l d"><i class="sw sw-d"></i><span data-t="legD">危険水準 3日</span></span></div></div>
+        <canvas id="spark" width="640" height="64"></canvas>
+        <div class="spark-axis"><span id="ax-l">Day 1</span><span id="ax-m">Day 30</span><span id="ax-r">現在 Day 60</span></div>
+      </div>
+      <div style="padding:8px 13px; font-size:11px; color:var(--sub); border-top:1px solid var(--line2);">
+        <span data-t="disputedLbl">係争中情報：</span><span id="dispute-line">なし</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><span class="t" data-t="logT">業務イベントログ</span><span class="s">canonical event registry</span></div>
+      <div class="logscroll"><table class="logtable">
+        <tr class="lhead"><th style="text-align:left;" data-t="lhTime">時刻</th><th style="text-align:left;" data-t="lhType">区分</th><th style="text-align:left;" data-t="lhBody">内容</th><th class="h-m" style="text-align:right;" data-t="lhImpact">影響 A/B/C</th></tr>
+        <tbody id="logbody"></tbody>
+      </table></div>
+      <div style="padding:8px 13px; font-size:11px; color:var(--sub); border-top:1px solid var(--line2);">
+        <span data-t="logNote">イベントは基準形で一度だけ登録され、各社には自社の指標に変換して連携されます。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sysgrid">
+    <div class="panel sys">
+      <div class="ph"><span class="t"><span data-t="paT">製造事業者 — 千葉・愛知工場</span><small data-t="paSub">生産管理システム</small></span><span class="sysstat"><span class="conn" data-t="connEdi">EDI 連携中</span><br><span class="chip" id="chip-a">平常</span></span></div>
+      <div class="mrow" id="row-a-orders"><span class="lb" data-t="lbOrders">受注残</span><span class="vl"><span class="dl" id="d-a-orders"></span><span id="v-a-orders">3,400</span></span></div>
+      <div class="mrow" id="row-a-transit"><span class="lb" data-t="lbTransit">出荷済・輸送中</span><span class="vl"><span class="dl" id="d-a-transit"></span><span id="v-a-transit">4,100</span></span></div>
+      <div class="mrow" id="row-a-own"><span class="lb"><span data-t="lbOwn">所有在庫</span><small data-t="lbOwnSub">DC保管分を含む</small></span><span class="vl"><span class="dl" id="d-a-own"></span><span id="v-a-own">19,300</span></span></div>
+      <div class="mrow" id="row-a-prod"><span class="lb" data-t="lbProd">生産ステータス</span><span class="vl"><span class="dl" id="d-a-prod"></span><span id="v-a-prod">全工場 稼働中</span></span></div>
+      <div class="sitesec" data-t="secA">拠点別 — 工場ごと</div>
+      <table class="sitetable">
+        <tr><th data-t="thPlant">工場</th><th data-t="thOrder2">受注残</th><th data-t="thTransit2">輸送中</th><th data-t="thLine">ライン</th></tr>
+        <tr><td class="loc"><span data-t="sChiba">千葉工場</span><small>PLT-CHB</small></td><td id="st-a1-order">2,000</td><td id="st-a1-transit">1,600</td><td class="txt" id="st-a1-line">稼働中</td></tr>
+        <tr><td class="loc"><span data-t="sAichi">愛知工場</span><small>PLT-AIC</small></td><td id="st-a2-order">1,400</td><td id="st-a2-transit">900</td><td class="txt" id="st-a2-line">稼働中</td></tr>
+      </table>
+    </div>
+    <div class="panel sys">
+      <div class="ph"><span class="t"><span data-t="pbT">物流事業者 — 北海道・関東・関西・九州DC</span><small>WMS（3PL）</small></span><span class="sysstat"><span class="conn" data-t="connApi">API 連携中</span><br><span class="chip" id="chip-b">平常</span></span></div>
+      <div class="mrow" id="row-b-onhand"><span class="lb" data-t="lbOnhand">現在庫</span><span class="vl"><span class="dl" id="d-b-onhand"></span><span id="v-b-onhand">15,200</span></span></div>
+      <div class="mrow" id="row-b-arrival"><span class="lb" data-t="lbArrival">次回入荷予定</span><span class="vl"><span class="dl" id="d-b-arrival"></span><span id="v-b-arrival">—</span></span></div>
+      <div class="mrow" id="row-b-alloc"><span class="lb" data-t="lbAlloc">引当済</span><span class="vl"><span class="dl" id="d-b-alloc"></span><span id="v-b-alloc">4,000</span></span></div>
+      <div class="mrow" id="row-b-blocked"><span class="lb"><span data-t="lbBlocked">保留</span><small data-t="lbBlockedSub">検品・品質確認</small></span><span class="vl"><span class="dl" id="d-b-blocked"></span><span id="v-b-blocked">0</span></span></div>
+      <div class="sitesec" data-t="secB">拠点別 — DCごと</div>
+      <table class="sitetable">
+        <tr><th>DC</th><th data-t="thOnhand2">現在庫</th><th data-t="thAvail2">引当可能</th><th data-t="thAlloc2">引当済</th><th data-t="thBlocked2">保留</th></tr>
+        <tr><td class="loc"><span data-t="sHkdDC">北海道DC</span><small>DC-HKD</small></td><td id="st-b1-onhand">3,000</td><td id="st-b1-avail">2,200</td><td id="st-b1-alloc">800</td><td id="st-b1-blocked">0</td></tr>
+        <tr><td class="loc"><span data-t="sKntDC">関東DC</span><small>DC-KNT</small></td><td id="st-b2-onhand">5,700</td><td id="st-b2-avail">4,200</td><td id="st-b2-alloc">1,500</td><td id="st-b2-blocked">0</td></tr>
+        <tr><td class="loc"><span data-t="sKnsDC">関西DC</span><small>DC-KNS</small></td><td id="st-b3-onhand">3,800</td><td id="st-b3-avail">2,800</td><td id="st-b3-alloc">1,000</td><td id="st-b3-blocked">0</td></tr>
+        <tr><td class="loc"><span data-t="sKysDC">九州DC</span><small>DC-KYS</small></td><td id="st-b4-onhand">2,700</td><td id="st-b4-avail">2,000</td><td id="st-b4-alloc">700</td><td id="st-b4-blocked">0</td></tr>
+      </table>
+    </div>
+    <div class="panel sys">
+      <div class="ph"><span class="t"><span data-t="pcT">小売事業者 — 北海道・首都圏・関西・九州</span><small data-t="pcSub">基幹システム / 販促計画</small></span><span class="sysstat"><span class="conn" data-t="connApi">API 連携中</span><br><span class="chip" id="chip-c">平常</span></span></div>
+      <div class="mrow" id="row-c-shelf"><span class="lb"><span data-t="lbShelf">店舗在庫</span><small data-t="lbShelfSub">全店舗の合計</small></span><span class="vl"><span class="dl" id="d-c-shelf"></span><span id="v-c-shelf">4,100</span></span></div>
+      <div class="mrow" id="row-c-secured"><span class="lb"><span data-t="lbSecured">確保見込み</span><small data-t="lbSecuredSub">引当可能＋輸送中</small></span><span class="vl"><span class="dl" id="d-c-secured"></span><span id="v-c-secured">15,300</span></span></div>
+      <div class="mrow" id="row-c-avail"><span class="lb" data-t="lbAvailStk">引当可能在庫</span><span class="vl"><span class="dl" id="d-c-avail"></span><span id="v-c-avail">11,200</span></span></div>
+      <div class="mrow" id="row-c-lost"><span class="lb" data-t="lbLost">欠品ロス（累計）</span><span class="vl"><span id="v-c-lost">0</span></span></div>
+      <div class="mrow" id="row-c-demand"><span class="lb" data-t="lbDemand">需要水準</span><span class="vl"><span class="dl" id="d-c-demand"></span><span id="v-c-demand">平常</span></span></div>
+      <div class="sitesec" data-t="secC">拠点別 — エリアごと</div>
+      <table class="sitetable">
+        <tr><th data-t="thArea">エリア</th><th data-t="thShelf">店舗在庫</th><th data-t="thReplen">輸送中</th><th data-t="thDemand">需要</th></tr>
+        <tr><td class="loc"><span data-t="aHkd">北海道</span><small>RTL-HKD</small></td><td id="st-c1-shelf">500</td><td id="st-c1-in">0</td><td class="txt" id="st-c1-dem">平常</td></tr>
+        <tr><td class="loc"><span data-t="aKnt">首都圏</span><small>RTL-KNT</small></td><td id="st-c2-shelf">1,200</td><td id="st-c2-in">0</td><td class="txt" id="st-c2-dem">平常</td></tr>
+        <tr><td class="loc"><span data-t="aKns">関西</span><small>RTL-KNS</small></td><td id="st-c3-shelf">800</td><td id="st-c3-in">0</td><td class="txt" id="st-c3-dem">平常</td></tr>
+        <tr><td class="loc"><span data-t="aKys">九州</span><small>RTL-KYS</small></td><td id="st-c4-shelf">450</td><td id="st-c4-in">0</td><td class="txt" id="st-c4-dem">平常</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <p><span data-t="foot1">本画面は</span> <a href="https://github.com/miumigy/scm-ontology" target="_blank" rel="noopener">SCM Ontology</a> <span data-t="foot2">の基準形モデル（InventoryPosition / 状態遷移 / イベント登録）に基づくデモンストレーションです。係争中の事実は決着まで係争中として保持され、黙って上書きされることはありません。</span></p>
+  </footer>
+</div>
+
+<script>
+  function $(id){ return document.getElementById(id); }
+  function fmt(n){ return Math.round(n).toLocaleString(); }
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+  /* ---- i18n (JA / EN) ---- */
+  var LANG = 'ja';
+  function T(ja, en){ return LANG === 'en' ? en : ja; }
+  function NM(o){ return LANG === 'en' && o.nameEn ? o.nameEn : o.name; }
+  function AR(o){ return LANG === 'en' && o.areaEn ? o.areaEn : o.area; }
+  var STR = {
+    status:['連携ステータス','Link status'], now:['現在','Now'], evTotal:['イベント累計','Events'],
+    assort:['取扱品目','Assortment'], assortV:['全1,240 SKU（日用品）','1,240 SKUs (household goods)'],
+    item:['追跡品目','Traced item'], itemName:['液体洗濯洗剤 つめかえ 900g','Liquid Laundry Detergent Refill 900g'],
+    unit:['管理単位','Unit'], pcs:['個','pcs'], scope:['対象範囲','Scope'],
+    scopeM:['製造 2工場','Manufacturing: 2 plants'], scopeL:['物流 4DC（3PL委託）','Logistics: 4 DCs (3PL)'],
+    scopeR:['小売 4地域','Retail: 4 areas'], model:['在庫モデル','Inventory model'],
+    kAvail:['引当可能','Available'], kAlloc:['引当済','Allocated'], kTransit:['輸送中','In-Transit'],
+    kOrder:['発注残','On-Order'], kOnHand:['実在庫','On Hand'], kCover:['供給カバー日数','Coverage (days)'],
+    coordTitle:['協調解決コンソール','Coordination Console'], coordLab:['協調','Coord.'],
+    agentA:['製造AI','Mfg. AI'], agentB:['物流AI','Logistics AI'], agentC:['小売AI','Retail AI'],
+    local:['自社語：','Local terms: '], vocabA1:['出荷可能数','shippable qty'], vocabA2:['生産残','production backlog'], vocabB1:['在庫数','stock count'], vocabB2:['引当','allocations'], vocabC1:['棚在庫','shelf stock'], vocabC2:['確保見込み','secured outlook'], vocabSep:['・',' · '],
+    bus1:['意味は基準形で共有','Meaning shared in canonical form'], bus2:['各社の言葉はそのまま','Each company keeps its own words'],
+    idle:['問題が起きると、3社のAIが自社の言葉のまま、基準形を介して条件を付け合い、合意して実行します。',
+          'When a problem occurs, the three company AIs negotiate conditions through the canonical form — each in its own words — then agree and execute.'],
+    histHead:['過去の協調解決','Past coordinations'], histL:['（',' ('], histUnit:['件',''], histR:['）',')'], histTap:['— タップで対話を表示','— tap to view the dialogue'],
+    mapT1:['サプライチェーン・マップ','Supply Chain Map'], mapT2:['拠点別在庫状況（基準形）','Inventory by Site (Canonical)'],
+    mapnote:['実地図（OpenStreetMap）上に拠点と輸送ルートを表示。コンテナは実出荷に対応し、リードタイムは2〜5日です。',
+             'Sites and transport routes on a real map (OpenStreetMap). Containers track actual shipments; lead times run 2–5 days.'],
+    thSite:['拠点','Site'], thOnhand:['実在庫','On Hand'], thAvail:['引当可能','Available'], thAlloc:['引当済','Allocated'],
+    thBlocked:['保留','Blocked'], thInbound:['入荷予定','Inbound'], thOrder:['発注残','On-Order'],
+    sChiba:['千葉工場','Chiba Plant'], sAichi:['愛知工場','Aichi Plant'],
+    sHkdDC:['北海道DC','Hokkaido DC'], sKntDC:['関東DC','Kanto DC'], sKnsDC:['関西DC','Kansai DC'], sKysDC:['九州DC','Kyushu DC'],
+    sHkdR:['小売 北海道','Retail Hokkaido'], sKntR:['小売 首都圏','Retail Greater Tokyo'], sKnsR:['小売 関西','Retail Kansai'], sKysR:['小売 九州','Retail Kyushu'],
+    aHkd:['北海道','Hokkaido'], aKnt:['首都圏','Greater Tokyo'], aKns:['関西','Kansai'], aKys:['九州','Kyushu'],
+    totalRow:['合計（基準形）','Total (Canonical)'],
+    sparkT:['カバー日数の推移（直近60日）','Coverage Trend (Last 60 Days)'], legA:['最逼迫エリア','Tightest'], legD:['危険水準 3日','Danger 3d'],
+    legS:['全体カバー','Network'],
+    disputedLbl:['係争中情報：','Disputed: '],
+    logT:['業務イベントログ','Business Event Log'], lhTime:['時刻','Time'], lhType:['区分','Type'], lhBody:['内容','Event'], lhImpact:['影響 A/B/C','Impact A/B/C'],
+    logNote:['イベントは基準形で一度だけ登録され、各社には自社の指標に変換して連携されます。',
+             'Each event is registered once in canonical form and delivered to each company in its own metrics.'],
+    paT:['製造事業者 — 千葉・愛知工場','Manufacturer — Chiba & Aichi Plants'], paSub:['生産管理システム','Production management system'],
+    pbT:['物流事業者 — 北海道・関東・関西・九州DC','Logistics Provider — Hokkaido / Kanto / Kansai / Kyushu DCs'],
+    pcT:['小売事業者 — 北海道・首都圏・関西・九州','Retailer — Hokkaido / Greater Tokyo / Kansai / Kyushu'],
+    pcSub:['基幹システム / 販促計画','Core system / Promotion planning'],
+    connEdi:['EDI 連携中','EDI connected'], connApi:['API 連携中','API connected'],
+    lbOrders:['受注残','Order Backlog'], lbTransit:['出荷済・輸送中','Shipped / In-Transit'], lbProd:['生産ステータス','Production Status'],
+    lbOnhand:['現在庫','On Hand'], lbArrival:['次回入荷予定','Next Arrival'], lbAlloc:['引当済','Allocated'],
+    lbAvailStk:['引当可能在庫','Available Inventory'], lbDemand:['需要水準','Demand Level'], lbLost:['欠品ロス（累計）','Lost Sales (Cumulative)'],
+    lbOwn:['所有在庫','Owned Inventory'], lbOwnSub:['DC保管分を含む','Incl. stock held at DCs'],
+    lbBlocked:['保留','Blocked'], lbBlockedSub:['検品・品質確認','Inspection / quality check'],
+    lbShelf:['店舗在庫','Store Inventory'], lbShelfSub:['全店舗の合計','Total across all stores'],
+    lbSecured:['確保見込み','Secured (Expected)'], lbSecuredSub:['引当可能＋輸送中','Available + In-Transit'],
+    secA:['拠点別 — 工場ごと','By Site — per Plant'], secB:['拠点別 — DCごと','By Site — per DC'], secC:['拠点別 — エリアごと','By Site — per Area'],
+    thPlant:['工場','Plant'], thOrder2:['受注残','Backlog'], thTransit2:['輸送中','In-Transit'], thLine:['ライン','Line'],
+    thOnhand2:['現在庫','On Hand'], thAvail2:['引当可能','Available'], thAlloc2:['引当済','Allocated'], thBlocked2:['保留','Blocked'],
+    thArea:['エリア','Area'], thShelf:['店舗在庫','Store Stock'], thReplen:['輸送中','In Transit'], thDemand:['需要','Demand'],
+    foot1:['本画面は','This screen is a demonstration based on the canonical model (InventoryPosition / state transitions / event registry) of '],
+    foot2:['の基準形モデル（InventoryPosition / 状態遷移 / イベント登録）に基づくデモンストレーションです。係争中の事実は決着まで係争中として保持され、黙って上書きされることはありません。',
+           '. Disputed facts are kept as disputed until settled, and are never silently overwritten.']
+  };
+  function applyLang(){
+    document.querySelectorAll('[data-t]').forEach(function(el){
+      var k = el.getAttribute('data-t');
+      if(STR[k]) el.textContent = STR[k][LANG === 'en' ? 1 : 0];
+    });
+    $('tm-status').textContent = T('正常', 'Normal');
+    $('btn-lang').textContent = LANG === 'en' ? '日本語' : 'English';
+    paintEventBtn();
+    paintPlay();
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'ja';
+    ['a', 'b', 'c'].forEach(function(k){
+      var c = $('chip-' + k);
+      if(c) c.textContent = LANG === 'en' && PHRASE_EN[CHIPSTATE[k] || '平常'] ? PHRASE_EN[CHIPSTATE[k] || '平常'] : (CHIPSTATE[k] || '平常');
+    });
+    var cc = $('coord-chip');
+    if(cc && typeof COORD !== 'undefined') cc.textContent = COORD.phase === 'active' ? T('協調中', 'Coordinating') : (COORD.phase === 'done' ? T('解決済み', 'Resolved') : T('監視中', 'Monitoring'));
+    render();
+    if(typeof refreshPills === 'function') refreshPills();
+    if(typeof renderLog === 'function') renderLog();
+    if(typeof COORD !== 'undefined' && COORD.prob && !$('coord-flow').hidden){
+      $('coord-prob').innerHTML = (LANG === 'en' && COORD.prob.titleEn ? COORD.prob.titleEn : COORD.prob.title) + '<span class="canon">' + COORD.prob.canon + '</span>';
+    }
+    if(typeof COORD !== 'undefined' && COORD.history.length) renderHist();
+    var hb = $('coord-hist-body');
+    if(hb) $('coord-hist-tg').textContent = hb.hidden ? T('開く', 'Show') : T('畳む', 'Hide');
+    if(typeof COORD !== 'undefined' && COORD.live && !$('coord-flow').hidden){
+      var lmsgs = LANG === 'en' ? COORD.live.en : COORD.live.ja;
+      var lhtml = '';
+      for(var mi = 0; mi < COORD.live.shown && mi < lmsgs.length; mi++){ lhtml += '<div class="amsg ' + lmsgs[mi].who + '">' + msgHTML(lmsgs[mi]) + '</div>'; }
+      if(COORD.live.sysShown && COORD.live.sysJa){ var lsm = LANG === 'en' ? COORD.live.sysEn : COORD.live.sysJa; lhtml += '<div class="amsg sys">' + msgHTML(lsm) + '</div>'; }
+      $('coord-thread').innerHTML = lhtml;
+      scrollThread();
+      paintAgchips();
+    }
+    if(typeof TOAST !== 'undefined' && TOAST && $('toast').classList.contains('show')) paintToast();
+    if(typeof paintSpeed === 'function') paintSpeed();
+    if(!$('coord-last').hidden && COORD.lastText) $('coord-last').innerHTML = COORD.lastText();
+  }
+
+  /* ---- network: 2 plants / 2 DCs / 2 retail areas, 6 lanes ---- */
+  var PLANTS = [
+    { key:'a1', name:'千葉工場', nameEn:'Chiba Plant', code:'PLT-CHB', at:[35.620, 140.080] },
+    { key:'a2', name:'愛知工場', nameEn:'Aichi Plant', code:'PLT-AIC', at:[35.050, 137.150] }
+  ];
+  var DCS = [
+    { key:'b1', name:'北海道DC', nameEn:'Hokkaido DC', code:'DC-HKD', at:[43.070, 141.350] },
+    { key:'b2', name:'関東DC', nameEn:'Kanto DC', code:'DC-KNT', at:[36.550, 139.880] },
+    { key:'b3', name:'関西DC', nameEn:'Kansai DC', code:'DC-KNS', at:[34.800, 135.570] },
+    { key:'b4', name:'九州DC', nameEn:'Kyushu DC', code:'DC-KYS', at:[33.620, 130.430] }
+  ];
+  var RETS = [
+    { key:'c1', name:'小売 北海道', nameEn:'Retail Hokkaido', area:'北海道エリア', areaEn:'Hokkaido area', code:'RTL-HKD', at:[43.040, 141.390] },
+    { key:'c2', name:'小売 首都圏', nameEn:'Retail Greater Tokyo', area:'首都圏エリア', areaEn:'Greater Tokyo area', code:'RTL-KNT', at:[35.681, 139.767] },
+    { key:'c3', name:'小売 関西', nameEn:'Retail Kansai', area:'関西エリア', areaEn:'Kansai area', code:'RTL-KNS', at:[34.690, 135.500] },
+    { key:'c4', name:'小売 九州', nameEn:'Retail Kyushu', area:'九州エリア', areaEn:'Kyushu area', code:'RTL-KYS', at:[33.590, 130.420] }
+  ];
+  var NDC = DCS.length;
+
+  var S = {
+    day:0, running:false, events:0,
+    plants:[ {onOrder:2000, ready:0, maintLeft:0}, {onOrder:1400, ready:0, maintLeft:0} ],
+    ship:[ {pi:0, di:1, qty:950, eta:2}, {pi:1, di:2, qty:550, eta:2}, {pi:0, di:0, qty:500, eta:3}, {pi:1, di:3, qty:500, eta:4} ],
+    dcs:[ {avail:1000, alloc:800, blocked:0}, {avail:2300, alloc:1500, blocked:0}, {avail:1500, alloc:1000, blocked:0}, {avail:900, alloc:700, blocked:0} ],
+    bc:[],
+    shelf:[500, 1200, 800, 450],
+    boost:[1, 1, 1, 1], boostLeft:[0, 0, 0, 0], lost:0, outEpi:[false, false, false, false],
+    disputed:[0, 0, 0, 0],
+    nextEvent:4, pending:[]
+  };
+  var PROD = [700, 700];
+  var ETA = [[4, 2, 4, 5], [5, 3, 2, 4]]; // lead time (days) per lane: plants x DCs (Hokkaido/Kanto/Kansai/Kyushu)
+  var DAILY = [110, 270, 180, 100], B2B = [80, 150, 100, 70], ALLOC_T = [800, 1500, 1000, 700], SHELF_T = [500, 1200, 800, 450];
+  var histN = [], histW = [];
+
+  function sum(arr, f){ return arr.reduce(function(s, x){ return s + f(x); }, 0); }
+  function totAvail(){ return sum(S.dcs, function(d){ return d.avail; }); }
+  function totAlloc(){ return sum(S.dcs, function(d){ return d.alloc; }); }
+  function totBlocked(){ return sum(S.dcs, function(d){ return d.blocked; }); }
+  function totOnOrder(){ return sum(S.plants, function(p){ return p.onOrder; }); }
+  function onHandDC(i){ return S.dcs[i].avail + S.dcs[i].alloc; }
+  function totOnHand(){ return S.dcs.reduce(function(t, d){ return t + d.avail + d.alloc; }, 0); }
+  function transitSum(){ return sum(S.ship, function(x){ return x.qty; }) + sum(S.bc, function(x){ return x.qty; }); }
+  function bcSum(){ return sum(S.bc, function(x){ return x.qty; }); }
+  function shelfTot(){ return sum(S.shelf, function(x){ return x; }); }
+  function demandTot(){ return DAILY.reduce(function(t, d, i){ return t + Math.round(d * S.boost[i]); }, 0); }
+  function b2bTot(){ return sum(B2B, function(x){ return x; }); }
+  function otherDC(di){ // the other DC with the most available stock (cross-dock counterpart)
+    var best = -1, bv = -1;
+    S.dcs.forEach(function(d, i){ if(i !== di && d.avail > bv){ bv = d.avail; best = i; } });
+    return best;
+  }
+  function secured(){ return totAvail() + transitSum(); }
+  function coverNet(){ return (totAvail() + transitSum() + totOnOrder()) / (demandTot() + b2bTot()); }
+  var AREA_N = [['北海道','Hokkaido'],['首都圏','Tokyo'],['関西','Kansai'],['九州','Kyushu']];
+  function areaCover(di){
+    var bc = sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; });
+    return (S.shelf[di] + bc) / Math.max(1, Math.round(DAILY[di] * S.boost[di]));
+  }
+  function worstCover(){
+    var v = 1e9, di = 0;
+    for(var i = 0; i < 4; i++){ var c = areaCover(i); if(c < v){ v = c; di = i; } }
+    return { v:v, di:di };
+  }
+  function laneQty(pi, di){ return sum(S.ship.filter(function(x){ return x.pi === pi && x.di === di; }), function(x){ return x.qty; }); }
+  function inboundDC(di){ return sum(S.ship.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }); }
+
+  var dlTokens = {};
+  var lastEvent = null;
+  var PHRASE_EN = { '出荷確認':'Shipment confirmed', '回転悪化':'Turnover worsening', '+1d 変更':'+1d change', '要・体制組直し':'Replanning needed', '在庫復帰':'Stock restored', '増加':'Increase', '検品待ち':'Awaiting inspection', '品質確認':'Quality check', '復帰':'Restored', '販売機会':'Sales opportunity', '影響なし':'No impact', '要注意':'Caution', '準備前倒し':'Prep moved up', '納期回復':'Schedule recovered', '係争中':'Disputed', '影響小':'Minor impact', '評価減':'Write-down', '検品完了':'Inspection done', '一時減':'Temporary drop', '解除':'Released', '一便 細る':'Lane volume drops', '係争終了':'Dispute closed', '決着':'Settled', '停止 1d':'Stopped 1d', '計画内':'As planned', '優先配分':'Priority allocation', '対策実行':'Countermeasure executed', '出荷増':'More shipments', '体制増強':'Capacity reinforced', '到着 +1d':'Arrival +1d', '監視':'Monitoring', '増加見込み':'Expected increase', '前倒し検討':'Considering expediting', '対象外':'Out of scope', '変化なし':'No change', '引当 +1,000':'Allocated +1,000', '受注確保':'Orders secured', '合格':'Passed', '振替手配':'Reroute arranged', '補填手配':'Cover arranged', '確定':'Confirmed', '損金確定':'Loss confirmed', '確度上昇':'Confidence up', '好材料':'Positive sign', '確認中':'Checking', '品質確認中':'Quality check in progress', '結果 2日後':'Result in 2d', '返品発生':'Returns occurred', '平常':'Normal', '補充急務':'Urgent refill', '販売ロス':'Lost sales' };
+  var CHIPSTATE = {};
+  function react(who, row, delta, cls, chip){
+    var r = $('row-' + who + '-' + row);
+    if(r){ r.classList.remove('fl-good','fl-mid','fl-bad'); void r.offsetWidth; r.classList.add('fl-' + cls); }
+    var d = $('d-' + who + '-' + row);
+    if(d && delta){
+      d.textContent = LANG === 'en' && PHRASE_EN[delta] ? PHRASE_EN[delta] : delta;
+      d.className = 'dl show ' + cls;
+      var key = who + '-' + row;
+      var tok = (dlTokens[key] = (dlTokens[key] || 0) + 1);
+      setTimeout(function(){ if(dlTokens[key] === tok) d.classList.remove('show'); }, 6000);
+    }
+    if(chip){ CHIPSTATE[who] = chip; var c = $('chip-' + who); c.textContent = LANG === 'en' && PHRASE_EN[chip] ? PHRASE_EN[chip] : chip; c.className = 'chip ' + cls; }
+  }
+  var LOG_ENTRIES = [];
+  function impactText(imp){
+    if(LANG !== 'en') return imp;
+    return imp.split(' / ').map(function(tok){ return { '小':'S', '中':'M', '大':'L', 'なし':'None', '確定':'Fixed', '計画内':'Planned', '好材料':'Positive', '協調':'Coordination' }[tok] || tok; }).join(' / ');
+  }
+  var NW_NAMES = null;
+  function nwNames(t){
+    if(t === null || t === undefined) return t;
+    if(!NW_NAMES){
+      var set = {};
+      PLANTS.concat(DCS, RETS).forEach(function(o){ [o.name, o.nameEn, o.area, o.areaEn].forEach(function(n){ if(n) set[n] = true; }); });
+      NW_NAMES = Object.keys(set).sort(function(x, y){ return y.length - x.length; });
+    }
+    var out = String(t);
+    NW_NAMES.forEach(function(n){ out = out.split(n).join('\u0001' + n + '\u0002'); });
+    out = out.replace(/[−\-]?[0-9０-９][0-9０-９,\.]*\s*(個|倍|日間|日|件|台|箱|%|％)/g, function(m){ return '\u0001' + m + '\u0002'; });
+    out = out.replace(/（[^）]*）/g, function(m){ return '\u0001' + m + '\u0002'; });
+    out = out.replace(/\([^)]*\)/g, function(m){ return '\u0001' + m + '\u0002'; });
+    return out.split('\u0001').join('<span class="nw">').split('\u0002').join('</span>');
+  }
+  function renderLog(){
+    var body = $('logbody');
+    if(!body) return;
+    body.innerHTML = '';
+    LOG_ENTRIES.forEach(function(o){
+      var tr = document.createElement('tr');
+      if(o.fresh) tr.className = 'new';
+      tr.innerHTML = '<td class="tm">Day ' + o.day + '</td>'
+        + '<td><span class="lv ' + o.lv + '">' + (o.lv === 'coord' ? T('協調', 'Coordination') : o.lvLabel) + '</span></td>'
+        + '<td class="ttl">' + (LANG === 'en' && o.titleEn ? o.titleEn : o.title) + '<br><span class="canon">' + o.canon + '</span></td>'
+        + '<td class="im h-m">' + impactText(o.impact) + '</td>';
+      body.appendChild(tr);
+    });
+  }
+  function logEvent(o){
+    S.events++;
+    lastEvent = o;
+    o.day = S.day;
+    LOG_ENTRIES.forEach(function(e){ e.fresh = false; });
+    o.fresh = true;
+    LOG_ENTRIES.unshift(o);
+    if(LOG_ENTRIES.length > 100) LOG_ENTRIES.pop();
+    renderLog();
+    var node = document.getElementById('pill-' + o.origin);
+    if(node){ node.classList.remove('hit'); void node.offsetWidth; node.classList.add('hit'); }
+    ['a','b','c'].forEach(function(k){ var r = o.react[k]; if(r) react(k, r[0], r[1], r[2], r[3]); });
+  }
+
+  var EVENTS = [
+    { id:'delay', coord:true,
+      ok:function(){ return S.ship.length > 0; },
+      fire:function(){
+        var s = pick(S.ship); s.eta += 1;
+        logEvent({ origin:PLANTS[s.pi].key, lv:'warn', lvLabel:'WARN', canon:'ShipmentDelayed', impact:'小 / 中 / 小',
+          title:'輸送遅延 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便、到着予定 +1日（数量 ' + fmt(s.qty) + '）',
+          titleEn:'Shipment delay — ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment, arrival +1 day (qty ' + fmt(s.qty) + ')',
+          react:{
+            a:{ 0:'transit', 1:'+1d', 2:'mid', 3:'回転悪化' },
+            b:{ 0:'arrival', 1:'+1d 変更', 2:'bad', 3:'要・体制組直し' },
+            c:{ 0:'secured', 1:'到着 +1d', 2:'mid', 3:'監視' }
+          }});
+        var op = 1 - s.pi, rq = Math.min(s.qty, 700);
+        var dcov = Math.max(1, Math.floor(S.dcs[s.di].avail / (DAILY[s.di] + B2B[s.di])));
+        if(rq > 0) startCoordination({
+          origin:DCS[s.di].key, canon:'ShipmentDelayed → ReroutePlan',
+          short:'輸送遅延（' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '）',
+          title:'輸送遅延 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便（数量 ' + fmt(s.qty) + '、到着 +1日）',
+          analysis:DCS[s.di].name + 'の引当可能は現行ペースで約' + dcov + '日分。遅延便の到着まで補充が細る',
+          proposal:PLANTS[op].name + ' → ' + DCS[s.di].name + ' へ振替出荷 ' + fmt(rq) + '個（リードタイム ' + ETA[op][s.di] + '日）',
+          execLabel:'振替出荷 ' + fmt(rq) + '個を手配（' + PLANTS[op].name + ' → ' + DCS[s.di].name + '）',
+          shortEn:'Shipment delay (' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ')',
+          titleEn:'Shipment delay — ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment (qty ' + fmt(s.qty) + ', arrival +1 day)',
+          analysisEn:DCS[s.di].nameEn + ' availability covers about ' + dcov + ' days at the current pace; replenishment thins until the delayed shipment arrives',
+          proposalEn:'Reroute shipment of ' + fmt(rq) + ' units: ' + PLANTS[op].nameEn + ' → ' + DCS[s.di].nameEn + ' (lead time ' + ETA[op][s.di] + ' days)',
+          execLabelEn:'Reroute arranged: ' + fmt(rq) + ' units (' + PLANTS[op].nameEn + ' → ' + DCS[s.di].nameEn + ')',
+          dialogue:[
+            { who:'b', tag:'検知・共有', body:'「配車遅延」を検知。' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便が到着 +1日、数量 ' + fmt(s.qty) + '。基準形で全社に共有する。', loc:'配車遅延', can:'ShipmentDelayed', mean:'到着が予定より遅れる便がある' },
+            { who:'c', tag:'影響を回答', body:'受け取った。こちらの「棚カバー」で見ると ' + DCS[s.di].name + ' の引当可能は約' + dcov + '日分。遅延便が着くまで補充が細る。', loc:'棚カバー日数', can:'CoverageDays', mean:'今のペースで何日もつか' },
+            { who:'a', tag:'対策を提案', body:'では当社から振替を提案する。' + PLANTS[op].name + ' → ' + DCS[s.di].name + ' へ ' + fmt(rq) + '個、リードタイム ' + ETA[op][s.di] + '日。自社語の「出荷可能数」の範囲内だ。', loc:'出荷可能数', can:'AvailableQuantity', mean:'いま出せる数量' },
+            { who:'b', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'車両は手配できる。ただし同便の荷と競合するので、振替は ' + fmt(rq) + '個までが条件。それで合意する。', loc:'配車枠', can:'CapacityConstraint', mean:'運べる上限の条件' },
+            { who:'c', tag:'合意', tagCls:'agree', agree:true, body:'その到着なら棚は持つ。合意する。', loc:'棚在庫', can:'ShelfInventory', mean:'店舗に並んでいる在庫' },
+            { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'条件どおり ' + fmt(rq) + '個で確定。合意する。', loc:'生産残', can:'OnOrderQuantity', mean:'まだ作っていない受注分' }
+          ],
+          dialogueEn:[
+            { who:'b', tag:'検知・共有', body:'Detected a "delivery delay". The ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment arrives +1 day, quantity ' + fmt(s.qty) + '. Sharing with all companies in canonical form.', loc:'配車遅延', can:'ShipmentDelayed', mean:'A shipment arriving later than planned' },
+            { who:'c', tag:'影響を回答', body:'Received. In our "shelf coverage" terms, ' + DCS[s.di].nameEn + ' has about ' + dcov + ' days of available stock. Replenishment will run thin until the delayed shipment arrives.', loc:'棚カバー日数', can:'CoverageDays', mean:'How many days the current pace can be sustained' },
+            { who:'a', tag:'対策を提案', body:'We propose a reroute. ' + PLANTS[op].nameEn + ' → ' + DCS[s.di].nameEn + ', ' + fmt(rq) + ' units, lead time ' + ETA[op][s.di] + ' days. That is within our "shippable quantity".', loc:'出荷可能数', can:'AvailableQuantity', mean:'Quantity that can ship now' },
+            { who:'b', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'We can arrange the vehicle. It competes with other loads on the same truck, so the condition is up to ' + fmt(rq) + ' units. Agreed on that basis.', loc:'配車枠', can:'CapacityConstraint', mean:'A cap on what can be carried' },
+            { who:'c', tag:'合意', tagCls:'agree', agree:true, body:'With that arrival, the shelves hold. Agreed.', loc:'棚在庫', can:'ShelfInventory', mean:'Stock on store shelves' },
+            { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'Confirmed at ' + fmt(rq) + ' units as conditioned. Agreed.', loc:'生産残', can:'OnOrderQuantity', mean:'Ordered quantity not yet produced' }
+          ],
+          execute:function(){ S.ship.push({ pi:op, di:s.di, qty:rq, eta:S.day + ETA[op][s.di] }); },
+          react:{ b:{ 0:'arrival', 1:'振替手配', 2:'good', 3:'対策実行' } }
+        });
+      } },
+    { id:'discrepancy', coord:true,
+      ok:function(){ return S.dcs.some(function(d, i){ return S.disputed[i] === 0 && d.avail >= 1000; }); },
+      fire:function(){
+        var cand = S.dcs.map(function(d, i){ return i; }).filter(function(i){ return S.disputed[i] === 0 && S.dcs[i].avail >= 1000; });
+        var di = pick(cand), d = S.dcs[di];
+        var book = onHandDC(di) + 200;
+        d.avail -= 200; S.disputed[di] = 200;
+        logEvent({ origin:DCS[di].key, lv:'alert', lvLabel:'ALERT', canon:'InventoryDisputed(200)', impact:'小 / 中 / 小',
+          title:'棚卸差異の発生 — ' + DCS[di].name + '（帳簿 ' + fmt(book) + ' / 実数 ' + fmt(book - 200) + '、差異 200）',
+          titleEn:'Inventory discrepancy — ' + DCS[di].nameEn + ' (book ' + fmt(book) + ' / actual ' + fmt(book - 200) + ', difference 200)',
+          react:{
+            a:{ 0:'own', 1:'−200', 2:'mid', 3:'評価減' },
+            b:{ 0:'onhand', 1:'−200', 2:'bad', 3:'係争中' },
+            c:{ 0:'secured', 1:'−200', 2:'mid', 3:'影響小' }
+          }});
+        var od = otherDC(di), oq = Math.min(200, S.dcs[od].avail);
+        if(oq > 0) startCoordination({
+          origin:DCS[di].key, canon:'InventoryDisputed → CrossDockCover',
+          short:'棚卸差異（' + DCS[di].name + '）',
+          title:'棚卸差異 — ' + DCS[di].name + '（差異 200、係争中として分離）',
+          analysis:'差異分は引当可能から外れており、' + DCS[di].name + 'の補充余力が低下している',
+          proposal:DCS[od].name + ' から ' + DCS[di].name + ' へ横持ち補填 ' + fmt(oq) + '個（2日後に到着）。係争中ロットは分離したまま調査を継続',
+          execLabel:'横持ち補填 ' + fmt(oq) + '個を手配（' + DCS[od].name + ' → ' + DCS[di].name + '）',
+          shortEn:'Inventory discrepancy (' + DCS[di].nameEn + ')',
+          titleEn:'Inventory discrepancy — ' + DCS[di].nameEn + ' (difference 200, held as disputed)',
+          analysisEn:'The difference is excluded from available stock, and replenishment headroom at ' + DCS[di].nameEn + ' is reduced',
+          proposalEn:'Cross-dock cover of ' + fmt(oq) + ' units: ' + DCS[od].nameEn + ' → ' + DCS[di].nameEn + ' (arrives in 2 days). The disputed lot stays separated while the investigation continues',
+          execLabelEn:'Cross-dock cover arranged: ' + fmt(oq) + ' units (' + DCS[od].nameEn + ' → ' + DCS[di].nameEn + ')',
+          dialogue:[
+            { who:'b', tag:'検知・共有', body:'「棚卸差異」を検知。' + DCS[di].name + ' で帳簿と実数が 200 ずれる。原因が分かるまで、差異分は引当可能に混ぜず係争中として分離する。', loc:'棚卸差異', can:'InventoryDisputed', mean:'帳簿と実数が合わない在庫' },
+            { who:'a', tag:'影響を回答', body:'受け取った。当社の「所有在庫」としては評価減だが、出荷可否の判断には使わない。係争中は係争中のまま扱うことで全社一致した。', loc:'所有在庫', can:'InventoryPosition', mean:'誰の・どの状態の在庫か' },
+            { who:'b', tag:'対策を提案', body:'補填を提案する。' + DCS[od].name + ' から ' + DCS[di].name + ' へ横持ち ' + fmt(oq) + '個、2日後に到着。調査は並行して続ける。', loc:'横持ち', can:'CrossDockCover', mean:'他拠点から回して穴を埋める' },
+            { who:'c', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'補填が2日後に着くなら合意する。条件として、到着まで ' + DCS[di].name + ' 担当エリアへの配分を優先してほしい。', loc:'確保見込み', can:'SecuredQuantity', mean:'入ってくる前提で確保できる量' },
+            { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'優先配分で問題ない。合意する。', loc:'引当順位', can:'AllocationPriority', mean:'誰に先に回すかの順序' }
+          ],
+          dialogueEn:[
+            { who:'b', tag:'検知・共有', body:'Detected an "inventory discrepancy". At ' + DCS[di].nameEn + ', book and actual differ by 200. Until the cause is known, the difference stays out of available stock, held as disputed.', loc:'棚卸差異', can:'InventoryDisputed', mean:'Stock where book and actual disagree' },
+            { who:'a', tag:'影響を回答', body:'Received. In our "owned inventory" terms it is a write-down, but we do not use it for ship / no-ship decisions. We will all keep it flagged as disputed.', loc:'所有在庫', can:'InventoryPosition', mean:'Whose stock, in which state' },
+            { who:'b', tag:'対策を提案', body:'We propose cover. Cross-dock ' + fmt(oq) + ' units from ' + DCS[od].nameEn + ' to ' + DCS[di].nameEn + ', arriving in 2 days. The investigation continues in parallel.', loc:'横持ち', can:'CrossDockCover', mean:'Filling a gap from another site' },
+            { who:'c', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'Agreed if the cover lands in 2 days. One condition: prioritize allocation to the area served by ' + DCS[di].nameEn + ' until it arrives.', loc:'確保見込み', can:'SecuredQuantity', mean:'Quantity securable against inbound' },
+            { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'Priority allocation is fine. Agreed.', loc:'引当順位', can:'AllocationPriority', mean:'The order in which recipients are served' }
+          ],
+          execute:function(){
+            S.dcs[od].avail -= oq;
+            S.pending.push({ day:S.day + 2, fn:function(){ S.dcs[di].avail += oq; render(); } });
+          },
+          react:{ b:{ 0:'onhand', 1:'補填手配', 2:'good', 3:'対策実行' } }
+        });
+      } },
+    { id:'resolve_dispute',
+      ok:function(){ return S.disputed[0] > 0 || S.disputed[1] > 0; },
+      fire:function(){
+        var cand = S.disputed.map(function(v, i){ return i; }).filter(function(i){ return S.disputed[i] > 0; });
+        var di = pick(cand);
+        S.disputed[di] = 0;
+        logEvent({ origin:DCS[di].key, lv:'good', lvLabel:'RESOLVED', canon:'DisputeResolved(cause=damage)', impact:'確定 / 小 / なし',
+          title:'棚卸差異の確定 — ' + DCS[di].name + '、原因：搬送時破損（損金処理）',
+          titleEn:'Discrepancy settled — ' + DCS[di].nameEn + ', cause: damage in transit (written off)',
+          react:{
+            a:{ 0:'own', 1:'確定', 2:'good', 3:'損金確定' },
+            b:{ 0:'onhand', 1:'係争終了', 2:'good', 3:'決着' },
+            c:{ 0:'secured', 1:'確定', 2:'good', 3:'確定' }
+          }});
+      } },
+    { id:'buzz', coord:true,
+      ok:function(){ return S.boostLeft.some(function(v){ return v <= 0; }); },
+      fire:function(){
+        var cand = S.boostLeft.map(function(v, i){ return i; }).filter(function(i){ return S.boostLeft[i] <= 0; });
+        var ri = pick(cand);
+        S.boost[ri] = 3; S.boostLeft[ri] = 3;
+        logEvent({ origin:RETS[ri].key, lv:'warn', lvLabel:'WARN', canon:'DemandSurge(x3.0, 3d)', impact:'中 / 中 / 大',
+          title:'需要急増 — ' + RETS[ri].area + '（SNS拡散、平常比 3.0倍・3日間）',
+          titleEn:'Demand surge — ' + RETS[ri].areaEn + ' (social buzz, 3.0x normal, 3 days)',
+          react:{
+            a:{ 0:'orders', 1:'増加見込み', 2:'mid', 3:'前倒し検討' },
+            b:{ 0:'alloc', 1:'出荷増', 2:'mid', 3:'体制増強' },
+            c:{ 0:'demand', 1:'x3.0', 2:'good', 3:'販売機会' }
+          }});
+        var bd = S.dcs[ri];
+        startCoordination({
+          origin:RETS[ri].key, canon:'DemandSurge → PriorityAllocation',
+          short:'需要急増（' + RETS[ri].area + '）',
+          title:'需要急増 — ' + RETS[ri].area + '（平常比 3.0倍・3日間）',
+          analysis:RETS[ri].area + 'の店舗在庫 ' + fmt(S.shelf[ri]) + '個は、急増ペースでは約1日で底をつく',
+          proposal:DCS[ri].name + 'の引当を小売向けに解放し、補充上限を引き上げて ' + RETS[ri].area + ' へ優先配分する',
+          execLabel:'引当 300個を解放し ' + RETS[ri].area + ' へ優先配分',
+          shortEn:'Demand surge (' + RETS[ri].areaEn + ')',
+          titleEn:'Demand surge — ' + RETS[ri].areaEn + ' (3.0x normal, 3 days)',
+          analysisEn:'Store stock of ' + fmt(S.shelf[ri]) + ' units in the ' + RETS[ri].areaEn + ' runs out in about a day at the surge pace',
+          proposalEn:'Release ' + DCS[ri].nameEn + ' allocation to retail and raise the replenishment cap, prioritising the ' + RETS[ri].areaEn,
+          execLabelEn:'Released 300 allocated units, prioritised to the ' + RETS[ri].areaEn,
+          dialogue:[
+            { who:'c', tag:'検知・共有', body:'「売行き急増」を検知。' + RETS[ri].area + ' で平常比 3.0倍、3日間続く見込み。店舗在庫 ' + fmt(S.shelf[ri]) + '個は約1日で底をつく。基準形で共有する。', loc:'売行き急増', can:'DemandSurge', mean:'需要が一時的に跳ね上がる' },
+            { who:'b', tag:'影響を回答', body:'受け取った。ただし ' + DCS[ri].name + ' の「引当」は法人向けの確定分だ。全量は解放できない。', loc:'引当', can:'AllocatedQuantity', mean:'行き先が決まっている在庫' },
+            { who:'a', tag:'条件を提示', tagCls:'cond', body:'生産の前倒しは可能だが即効性はない。引当の解放は 300個までなら、法人向けの納期を割らずに済む。それが条件だ。', loc:'生産前倒し', can:'ProductionExpedite', mean:'作る順番を前にずらす' },
+            { who:'c', tag:'条件を受けて合意', tagCls:'agree', agree:true, body:'300個の解放＋優先配分で受ける。棚の上限も3日間引き上げて吸収する。合意する。', loc:'棚上限', can:'ShelfCapacity', mean:'店舗に置ける上限' },
+            { who:'b', tag:'合意', tagCls:'agree', agree:true, body:'300個を小売向けに解放し、優先配分に切り替える。合意する。', loc:'引当解放', can:'PriorityAllocation', mean:'優先先へ回す配分' }
+          ],
+          dialogueEn:[
+            { who:'c', tag:'検知・共有', body:'Detected a "sales surge". In the ' + RETS[ri].areaEn + ', demand is at 3.0x normal and expected to last 3 days. Store stock of ' + fmt(S.shelf[ri]) + ' units runs out in about a day. Sharing in canonical form.', loc:'売行き急増', can:'DemandSurge', mean:'Demand temporarily spiking' },
+            { who:'b', tag:'影響を回答', body:'Received. But the "allocation" at ' + DCS[ri].nameEn + ' is committed B2B stock. We cannot release all of it.', loc:'引当', can:'AllocatedQuantity', mean:'Stock whose destination is decided' },
+            { who:'a', tag:'条件を提示', tagCls:'cond', body:'Production can be expedited, but it will not take effect immediately. Releasing allocation up to 300 units keeps B2B due dates intact. That is the condition.', loc:'生産前倒し', can:'ProductionExpedite', mean:'Moving production earlier in sequence' },
+            { who:'c', tag:'条件を受けて合意', tagCls:'agree', agree:true, body:'We accept 300 units released plus priority allocation. We will also raise the shelf cap for 3 days to absorb it. Agreed.', loc:'棚上限', can:'ShelfCapacity', mean:'The maximum a store can hold' },
+            { who:'b', tag:'合意', tagCls:'agree', agree:true, body:'Releasing 300 units to retail and switching to priority allocation. Agreed.', loc:'引当解放', can:'PriorityAllocation', mean:'Allocation routed to the priority recipient' }
+          ],
+          execute:function(){
+            var rel = Math.min(300, bd.alloc); bd.alloc -= rel; bd.avail += rel;
+            SHELF_T[ri] += 600;
+            S.pending.push({ day:S.day + 3, fn:function(){ SHELF_T[ri] -= 600; } });
+          },
+          react:{ c:{ 0:'shelf', 1:'優先配分', 2:'good', 3:'対策実行' } }
+        });
+      } },
+    { id:'rush',
+      ok:function(){ return S.dcs.some(function(d){ return d.avail >= 1500; }); },
+      fire:function(){
+        var cand = S.dcs.map(function(d, i){ return i; }).filter(function(i){ return S.dcs[i].avail >= 1500; });
+        var di = pick(cand), d = S.dcs[di];
+        d.avail -= 1000; d.alloc += 1000;
+        logEvent({ origin:DCS[di].key, lv:'info', lvLabel:'INFO', canon:'AllocationChanged(+1000)', impact:'好材料 / 小 / 中',
+          title:'緊急受注の引当 — ' + DCS[di].name + ' 法人向け大口 1,000個',
+          titleEn:'Urgent order allocation — ' + DCS[di].nameEn + ', B2B bulk order 1,000 units',
+          react:{
+            a:{ 0:'own', 1:'引当 +1,000', 2:'good', 3:'受注確保' },
+            b:{ 0:'alloc', 1:'+1,000', 2:'mid', 3:'出荷確認' },
+            c:{ 0:'avail', 1:'−1,000', 2:'bad', 3:'要注意' }
+          }});
+      } },
+    { id:'returns',
+      ok:function(){ return true; },
+      fire:function(){
+        var di = Math.floor(Math.random() * NDC), d = S.dcs[di];
+        d.blocked += 400;
+        S.pending.push({day:S.day + 2, fn:function(){
+          d.blocked -= 400; d.avail += 300;
+          logEvent({ origin:DCS[di].key, lv:'good', lvLabel:'RESOLVED', canon:'InspectionCompleted(ok=300)', impact:'小 / 小 / なし',
+            title:'返品検品の完了 — ' + DCS[di].name + '、良品 300（引当可能へ）/ 破損 100（損金）',
+            titleEn:'Returns inspection complete — ' + DCS[di].nameEn + ', 300 good (to available) / 100 damaged (written off)',
+            react:{
+              a:{ 0:'own', 1:'+300', 2:'good', 3:'在庫復帰' },
+              b:{ 0:'blocked', 1:'−400', 2:'good', 3:'検品完了' },
+              c:{ 0:'avail', 1:'+300', 2:'good', 3:'増加' }
+            }});
+          render();
+        }});
+        logEvent({ origin:DCS[di].key, lv:'info', lvLabel:'INFO', canon:'GoodsReturned(400, BLOCKED)', impact:'小 / 小 / なし',
+          title:'返品入荷 — ' + DCS[di].name + '（400個、検品完了まで保留）',
+          titleEn:'Returns received — ' + DCS[di].nameEn + ' (400 units, blocked until inspection)',
+          react:{
+            a:{ 0:'own', 1:'結果 2日後', 2:'mid', 3:'返品発生' },
+            b:{ 0:'blocked', 1:'+400', 2:'mid', 3:'検品待ち' },
+            c:{ 0:'secured', 1:'対象外', 2:'good', 3:'変化なし' }
+          }});
+      } },
+    { id:'hold', coord:true,
+      ok:function(){ return S.dcs.some(function(d){ return d.avail >= 1500; }); },
+      fire:function(){
+        var cand = S.dcs.map(function(d, i){ return i; }).filter(function(i){ return S.dcs[i].avail >= 1500; });
+        var di = pick(cand), d = S.dcs[di];
+        d.avail -= 600; d.blocked += 600;
+        S.pending.push({day:S.day + 2, fn:function(){
+          d.blocked -= 600; d.avail += 600;
+          logEvent({ origin:DCS[di].key, lv:'good', lvLabel:'RESOLVED', canon:'HoldReleased(600, pass)', impact:'なし / 小 / なし',
+            title:'品質保留の解除 — ' + DCS[di].name + '、全数合格（600個、引当可能へ）',
+            titleEn:'Quality hold released — ' + DCS[di].nameEn + ', all passed (600 units, to available)',
+            react:{
+              a:{ 0:'own', 1:'影響なし', 2:'good', 3:'合格' },
+              b:{ 0:'blocked', 1:'−600', 2:'good', 3:'解除' },
+              c:{ 0:'avail', 1:'+600', 2:'good', 3:'復帰' }
+            }});
+          render();
+        }});
+        logEvent({ origin:DCS[di].key, lv:'warn', lvLabel:'WARN', canon:'QualityHold(600, BLOCKED)', impact:'小 / 中 / 小',
+          title:'品質保留 — ' + DCS[di].name + '、ロット確認のため 600個を保留へ移動',
+          titleEn:'Quality hold — ' + DCS[di].nameEn + ', 600 units moved to blocked for lot check',
+          react:{
+            a:{ 0:'own', 1:'確認中', 2:'mid', 3:'品質確認中' },
+            b:{ 0:'blocked', 1:'+600', 2:'mid', 3:'品質確認' },
+            c:{ 0:'avail', 1:'−600', 2:'mid', 3:'一時減' }
+          }});
+        var hd = otherDC(di), hq = Math.min(400, S.dcs[hd].avail);
+        if(hq > 0) startCoordination({
+          origin:DCS[di].key, canon:'QualityHold → CrossDockCover',
+          short:'品質保留（' + DCS[di].name + '）',
+          title:'品質保留 — ' + DCS[di].name + '（600個を保留へ移動）',
+          analysis:DCS[di].name + 'の引当可能が600個減り、担当エリアへの補充が細る',
+          proposal:DCS[hd].name + ' から ' + DCS[di].name + ' へ横持ち補填 ' + fmt(hq) + '個（2日後に到着）',
+          execLabel:'横持ち補填 ' + fmt(hq) + '個を手配（' + DCS[hd].name + ' → ' + DCS[di].name + '）',
+          shortEn:'Quality hold (' + DCS[di].nameEn + ')',
+          titleEn:'Quality hold — ' + DCS[di].nameEn + ' (600 units moved to blocked)',
+          analysisEn:DCS[di].nameEn + ' availability drops by 600, and replenishment to its area thins',
+          proposalEn:'Cross-dock cover of ' + fmt(hq) + ' units: ' + DCS[hd].nameEn + ' → ' + DCS[di].nameEn + ' (arrives in 2 days)',
+          execLabelEn:'Cross-dock cover arranged: ' + fmt(hq) + ' units (' + DCS[hd].nameEn + ' → ' + DCS[di].nameEn + ')',
+          dialogue:[
+            { who:'b', tag:'検知・共有', body:'「品質保留」を検知。' + DCS[di].name + ' でロット確認のため 600個を引当可能から外した。ロットIDは基準形で共有する。', loc:'品質保留', can:'QualityHold', mean:'確認が終わるまで出せない在庫' },
+            { who:'a', tag:'影響を回答', body:'ロットIDが一致した。当社の出荷ロットと同じものだ。検査結果は当社からも共有する。保留のまま扱うことで一致した。', loc:'出荷ロット', can:'LotIdentity', mean:'同じ製造ロットかどうか' },
+            { who:'b', tag:'対策を提案', body:'補填を提案する。' + DCS[hd].name + ' から ' + DCS[di].name + ' へ横持ち ' + fmt(hq) + '個、2日後に到着。保留ロットには触れない。', loc:'横持ち', can:'CrossDockCover', mean:'他拠点から回して穴を埋める' },
+            { who:'c', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'補填で担当エリアの補充は維持できる。合意する。条件は、保留が解除されたら横持ち分を戻す調整をすること。', loc:'確保見込み', can:'SecuredQuantity', mean:'入ってくる前提で確保できる量' },
+            { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'戻し調整まで含めて合意する。検査は2日で結果を出す。', loc:'検査結果', can:'InspectionResult', mean:'合格か不合格かの判定' }
+          ],
+          dialogueEn:[
+            { who:'b', tag:'検知・共有', body:'Detected a "quality hold". At ' + DCS[di].nameEn + ', 600 units were moved out of available stock for a lot check. The lot ID is shared in canonical form.', loc:'品質保留', can:'QualityHold', mean:'Stock that cannot ship until cleared' },
+            { who:'a', tag:'影響を回答', body:'The lot ID matches. It is the same lot as our shipment lot. We will share our inspection results too. We agree to treat it as held.', loc:'出荷ロット', can:'LotIdentity', mean:'Whether it is the same production lot' },
+            { who:'b', tag:'対策を提案', body:'We propose cover. Cross-dock ' + fmt(hq) + ' units from ' + DCS[hd].nameEn + ' to ' + DCS[di].nameEn + ', arriving in 2 days. The held lot stays untouched.', loc:'横持ち', can:'CrossDockCover', mean:'Filling a gap from another site' },
+            { who:'c', tag:'条件付きで合意', tagCls:'cond', agree:true, body:'The cover keeps replenishment to our area going. Agreed. One condition: when the hold is released, adjust back the cross-docked quantity.', loc:'確保見込み', can:'SecuredQuantity', mean:'Quantity securable against inbound' },
+            { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'Agreed, including the return adjustment. We will share the inspection results within 2 days.', loc:'検査結果', can:'InspectionResult', mean:'The pass / fail judgement' }
+          ],
+          execute:function(){
+            S.dcs[hd].avail -= hq;
+            S.pending.push({ day:S.day + 2, fn:function(){ S.dcs[di].avail += hq; render(); } });
+          },
+          react:{ b:{ 0:'onhand', 1:'補填手配', 2:'good', 3:'対策実行' } }
+        });
+      } },
+    { id:'maint',
+      ok:function(){ return S.plants.some(function(p){ return p.maintLeft <= 0; }); },
+      fire:function(){
+        var cand = [0, 1].filter(function(i){ return S.plants[i].maintLeft <= 0; });
+        var pi = pick(cand);
+        S.plants[pi].maintLeft = 1;
+        logEvent({ origin:PLANTS[pi].key, lv:'info', lvLabel:'INFO', canon:'ProductionPaused(1d, planned)', impact:'計画内 / 小 / なし',
+          title:'計画保全 — ' + PLANTS[pi].name + 'ライン停止（1日、計画内）',
+          titleEn:'Planned maintenance — ' + PLANTS[pi].nameEn + ' line stopped (1 day, planned)',
+          react:{
+            a:{ 0:'prod', 1:'停止 1d', 2:'mid', 3:'計画内' },
+            b:{ 0:'arrival', 1:'一便 細る', 2:'mid', 3:'影響小' },
+            c:{ 0:'secured', 1:'±0', 2:'good', 3:'影響なし' }
+          }});
+      } },
+    { id:'express',
+      ok:function(){ return S.ship.length > 0; },
+      fire:function(){
+        var s = pick(S.ship); s.eta = Math.max(S.day + 1, s.eta - 1);
+        logEvent({ origin:PLANTS[s.pi].key, lv:'info', lvLabel:'INFO', canon:'ShipmentExpedited(−1d)', impact:'小 / 小 / 好材料',
+          title:'輸送手配変更 — ' + PLANTS[s.pi].name + ' → ' + DCS[s.di].name + '便を特急便へ切替（到着予定 −1日）',
+          titleEn:'Transport change — ' + PLANTS[s.pi].nameEn + ' → ' + DCS[s.di].nameEn + ' shipment switched to express (arrival -1 day)',
+          react:{
+            a:{ 0:'transit', 1:'−1d', 2:'good', 3:'納期回復' },
+            b:{ 0:'arrival', 1:'−1d', 2:'good', 3:'準備前倒し' },
+            c:{ 0:'secured', 1:'確度上昇', 2:'good', 3:'好材料' }
+          }});
+      } }
+  ];
+
+  function fireEvent(coordOnly){
+    var pool = EVENTS.filter(function(e){ return e.ok() && (!coordOnly || e.coord); });
+    if(!pool.length && coordOnly) pool = EVENTS.filter(function(e){ return e.ok(); });
+    if(!pool.length) return null;
+    var def = pick(pool);
+    def.fire();
+    render();
+    return def;
+  }
+
+  /* ---- agent-to-agent coordination: dialogue over the canonical bus ---- */
+  var COORD = { active:false, timers:[], history:[], openHistId:null, hseq:0, histBound:false, phase:'idle', lastText:null };
+  function scrollThread(){ var th = $('coord-thread'); if(th) th.scrollTop = th.scrollHeight; }
+  function keepHistInPlace(fn){
+    var hb = $('coord-hist');
+    if(!hb || hb.hidden || typeof hb.getBoundingClientRect !== 'function'){ fn(); return; }
+    var before = hb.getBoundingClientRect().top;
+    fn();
+    if(before < window.innerHeight){
+      var after = hb.getBoundingClientRect().top;
+      if(after !== before) window.scrollBy(0, after - before);
+    }
+  }
+  function schedT(t){
+    if(!S.running || t.done) return;
+    t.fireAt = Date.now() + t.remaining;
+    t.id = setTimeout(function(){ t.id = null; t.done = true; t.fn(); }, t.remaining);
+  }
+  function later(fn, ms){
+    var t = { fn:fn, remaining:ms / SPEED, id:null, fireAt:0, done:false };
+    COORD.timers.push(t);
+    schedT(t);
+  }
+  function coordHold(){
+    COORD.timers.forEach(function(t){
+      if(t.id){ clearTimeout(t.id); t.id = null; t.remaining = Math.max(0, t.fireAt - Date.now()); }
+    });
+  }
+  function coordRelease(){
+    COORD.timers.forEach(function(t){ if(!t.done && !t.id) schedT(t); });
+  }
+  var AGENTS = { a:'製造AI', b:'物流AI', c:'小売AI', sys:'合意成立 — 基準形に記録' };
+  var AGENTS_EN = { a:'Mfg. AI', b:'Logistics AI', c:'Retail AI', sys:'Consensus — recorded in canonical form' };
+  var LOC_EN = { '配車遅延':'truck delay', '配車枠':'truck capacity', '生産残':'production backlog', '生産前倒し':'production pull-in', '検査結果':'inspection result', '棚在庫':'shelf stock', '棚卸差異':'cycle-count variance', '棚上限':'shelf cap', '棚カバー日数':'shelf coverage days', '所有在庫':'owned stock', '引当順位':'allocation order', '引当解放':'allocation release', '引当':'allocations', '売行き急増':'sales spike', '品質保留':'QA hold', '出荷可能数':'shippable qty', '出荷ロット':'shipment lot', '確保見込み':'secured outlook', '横持ち':'cross-dock', '合意':'sign-off', '影響':'impact on us', '対策':'countermeasure', '事象':'event', '在庫数':'stock count' };
+  var TAG_EN = { '検知・共有':'Detected & shared', '影響を回答':'Impact assessed', '対策を提案':'Proposal', '条件を提示':'Condition proposed', '条件付きで合意':'Agreed with conditions', '条件を受けて合意':'Conditions accepted', '合意':'Agreed', '状況を共有':'Status update', '実行':'Executed' };
+  function agentName(who){ return LANG === 'en' ? AGENTS_EN[who] : AGENTS[who]; }
+  function msgHTML(m){
+    return '<div class="ah"><span class="who">' + agentName(m.who) + '</span><span class="tag' + (m.tagCls ? ' ' + m.tagCls : '') + '">' + (LANG === 'en' && TAG_EN[m.tag] ? TAG_EN[m.tag] : m.tag) + '</span></div>' +
+      '<div class="ab">' + m.body + '</div>' +
+      (m.loc ? '<div class="xlate"><span class="loc">' + T('自社語', 'Local') + (LANG === 'en' ? ' "' : '「') + (LANG === 'en' && LOC_EN[m.loc] ? LOC_EN[m.loc] : m.loc) + (LANG === 'en' ? '"' : '」') + '</span><span class="arr">→</span><span class="can">' + m.can + '</span><span class="arr">→</span><span>' + (LANG === 'en' && m.meanEn ? m.meanEn : m.mean) + '</span></div>' : '') +
+      (m.canOnly ? '<div class="xlate"><span class="can">' + m.canOnly + '</span></div>' : '');
+  }
+  function renderHist(){
+    var box = $('coord-hist'), list = $('coord-hist-list');
+    if(!COORD.history.length){ box.hidden = true; return; }
+    box.hidden = false;
+    $('coord-hist-n').textContent = COORD.history.length;
+    if(!COORD.histBound){
+      COORD.histBound = true;
+      $('coord-hist-head').addEventListener('click', function(){
+        var b = $('coord-hist-body');
+        b.hidden = !b.hidden;
+        $('coord-hist-tg').textContent = b.hidden ? T('開く', 'Show') : T('畳む', 'Hide');
+      });
+    }
+    list.innerHTML = '';
+    COORD.history.forEach(function(rec, ri){
+      var btn = document.createElement('button');
+      btn.className = 'hist-row'; btn.type = 'button';
+      var open = COORD.openHistId !== null && COORD.openHistId === rec.id;
+      btn.innerHTML = '<span><span class="hd">Day ' + rec.day + '</span>' + (LANG === 'en' ? ' ' : '　') + (LANG === 'en' && rec.shortEn ? rec.shortEn : rec.short) + '<br><span class="rs">→ ' + (LANG === 'en' && rec.execEn ? rec.execEn : rec.execLabel) + '</span></span><span class="hd">' + (open ? T('閉じる', 'Close') : T('開く', 'Open')) + '</span>';
+      var det = document.createElement('div');
+      det.className = 'hist-detail'; det.hidden = !open;
+      var recMsgs = LANG === 'en' && rec.msgsEn ? rec.msgsEn : (rec.msgsJa || rec.msgs);
+      det.innerHTML = recMsgs.map(function(m){ return '<div class="amsg ' + m.who + '">' + msgHTML(m) + '</div>'; }).join('');
+      btn.addEventListener('click', function(){
+        COORD.openHistId = (COORD.openHistId === rec.id) ? null : rec.id;
+        renderHist();
+      });
+      list.appendChild(btn); list.appendChild(det);
+    });
+  }
+  function paintAgchips(){
+    var ag = COORD.live ? COORD.live.agreed : null;
+    ['a', 'b', 'c'].forEach(function(k){
+      var card = $('agent-' + k);
+      if(card) card.classList.toggle('agreed', !!(ag && ag[k]));
+    });
+  }
+  function startCoordination(prob){
+    if(COORD.active) return;
+    COORD.active = true;
+    COORD.prob = prob;
+    COORD.timers.forEach(function(t){ if(t.id) clearTimeout(t.id); t.done = true; }); COORD.timers = [];
+    keepHistInPlace(function(){
+      $('coord-idle').hidden = true;
+      $('coord-last').hidden = true;
+      $('coord-flow').hidden = false;
+    });
+    var chip = $('coord-chip');
+    COORD.phase = 'active';
+    chip.textContent = T('協調中', 'Coordinating'); chip.className = 'chip mid';
+    $('coord-bus').hidden = true;
+    var startDay = S.day;
+    $('coord-prob').innerHTML = (LANG === 'en' && prob.titleEn ? prob.titleEn : prob.title) + '<span class="canon">' + prob.canon + '</span>';
+    var thread = $('coord-thread'); thread.innerHTML = '';
+    COORD.live = { ja:null, en:null, shown:0, sysJa:null, sysEn:null, sysShown:false, agreed:{ a:false, b:false, c:false } };
+    paintAgchips();
+    ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.add('on'); });
+    logEvent({ origin:prob.origin, lv:'coord', lvLabel:T('協調', 'Coordination'), canon:'CoordinationStarted', impact:'協調',
+      title:'協調解決を開始 — ' + prob.short, titleEn:'Coordination started — ' + (prob.shortEn || prob.short), react:{} });
+    var fallbackJa = [
+      { who:'b', tag:'検知・共有', body:prob.title + '。基準形で全社に共有する。', loc:'事象', can:(prob.canon || '').split(' ')[0], mean:'全社で同じ意味の出来事' },
+      { who:'a', tag:'影響を回答', body:prob.analysis, loc:'影響', can:'ImpactAssessment', mean:'自社への効き方' },
+      { who:'b', tag:'対策を提案', body:prob.proposal, loc:'対策', can:'Countermeasure', mean:'穴を埋める手当て' },
+      { who:'c', tag:'合意', tagCls:'agree', agree:true, body:'その条件で合意する。', loc:'合意', can:'Consensus', mean:'全社が同じ決定を持つ' },
+      { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'合意する。', loc:'合意', can:'Consensus', mean:'全社が同じ決定を持つ' }
+    ];
+    var fallbackEn = [
+      { who:'b', tag:'検知・共有', body:(prob.titleEn || prob.title) + '. Sharing it with all companies in canonical form.', loc:'事象', can:(prob.canon || '').split(' ')[0], mean:'An event with the same meaning for all companies' },
+      { who:'a', tag:'影響を回答', body:(prob.analysisEn || prob.analysis), loc:'影響', can:'ImpactAssessment', mean:'How it affects us' },
+      { who:'b', tag:'対策を提案', body:(prob.proposalEn || prob.proposal), loc:'対策', can:'Countermeasure', mean:'The countermeasure that fills the gap' },
+      { who:'c', tag:'合意', tagCls:'agree', agree:true, body:'Agreed on those terms.', loc:'合意', can:'Consensus', mean:'All companies holding the same decision' },
+      { who:'a', tag:'合意', tagCls:'agree', agree:true, body:'Agreed.', loc:'合意', can:'Consensus', mean:'All companies holding the same decision' }
+    ];
+    var dlgJa = prob.dialogue && prob.dialogue.length ? prob.dialogue : fallbackJa;
+    var dlgEn = prob.dialogueEn && prob.dialogueEn.length ? prob.dialogueEn : (prob.dialogue && prob.dialogue.length ? fallbackEn : fallbackEn);
+    var dlg = LANG === 'en' ? dlgEn : dlgJa;
+    COORD.live.ja = dlgJa; COORD.live.en = dlgEn;
+    function markAgree(who){
+      if(!COORD.live || COORD.live.agreed[who]) return;
+      COORD.live.agreed[who] = true;
+      paintAgchips();
+    }
+    dlg.forEach(function(m, i){
+      later(function(){
+        var t = document.createElement('div');
+        t.className = 'typing'; t.id = 'coord-typing';
+        t.innerHTML = agentName(m.who) + T(' が入力中 ', ' is typing ') + '<i>…</i>';
+        thread.appendChild(t); scrollThread();
+      }, 500 + i * 1250);
+      later(function(){
+        var t = $('coord-typing'); if(t) t.remove();
+        var mm = (LANG === 'en' ? dlgEn : dlgJa)[i] || m;
+        var d = document.createElement('div');
+        d.className = 'amsg ' + mm.who;
+        d.innerHTML = msgHTML(mm);
+        thread.appendChild(d); scrollThread();
+        if(COORD.live) COORD.live.shown = i + 1;
+        if(mm.agree) markAgree(mm.who);
+        if(i === 1){
+          logEvent({ origin:prob.origin, lv:'coord', lvLabel:T('協調', 'Coordination'), canon:'CountermeasureProposed', impact:'協調',
+            title:'対策を提案 — ' + prob.proposal, titleEn:'Countermeasure proposed — ' + (prob.proposalEn || prob.proposal), react:{} });
+          render();
+        }
+      }, 950 + i * 1250);
+    });
+    var execAt = 950 + dlg.length * 1250 + 350;
+    later(function(){
+      ['a', 'b', 'c'].forEach(markAgree);
+      var sysMsgJa = { who:'sys', tag:'実行', tagCls:'agree',
+        body: prob.execLabel + '。決定の経緯はスナップショット → 実行 → 評価として残り、後から全社で検証できる。',
+        canOnly:'ConsensusReached → CoordinationExecuted' };
+      var sysMsgEn = { who:'sys', tag:'実行', tagCls:'agree',
+        body: (prob.execLabelEn || prob.execLabel) + '. The decision lineage is recorded as snapshot → execution → evaluation, so every company can verify it later.',
+        canOnly:'ConsensusReached → CoordinationExecuted' };
+      var sysMsg = LANG === 'en' ? sysMsgEn : sysMsgJa;
+      if(COORD.live){ COORD.live.sysJa = sysMsgJa; COORD.live.sysEn = sysMsgEn; COORD.live.sysShown = true; }
+      var d = document.createElement('div');
+      d.className = 'amsg sys';
+      d.innerHTML = msgHTML(sysMsg);
+      thread.appendChild(d); scrollThread();
+      COORD.history.unshift({ id:++COORD.hseq, day:startDay, short:prob.short, shortEn:prob.shortEn, execLabel:prob.execLabel, execEn:prob.execLabelEn, msgsJa: dlgJa.concat([sysMsgJa]), msgsEn: dlgEn.concat([sysMsgEn]) });
+      if(COORD.history.length > 8) COORD.history.pop();
+      renderHist();
+      prob.execute();
+      logEvent({ origin:prob.origin, lv:'coord', lvLabel:T('協調', 'Coordination'), canon:'CoordinationExecuted', impact:'協調',
+        title:'対策を実行 — ' + prob.execLabel, titleEn:'Countermeasure executed — ' + (prob.execLabelEn || prob.execLabel), react: prob.react || {} });
+      render();
+    }, execAt);
+    later(function(){
+      COORD.phase = 'done';
+      chip.textContent = T('解決済み', 'Resolved'); chip.className = 'chip good';
+      ['a', 'b', 'c'].forEach(function(k){ $('agent-' + k).classList.remove('on'); });
+      COORD.active = false;
+      var last = $('coord-last');
+      COORD.lastText = function(){
+        return T('直近の協調解決：', 'Latest coordination: ') + (LANG === 'en' && prob.shortEn ? prob.shortEn : prob.short) + ' → ' + (LANG === 'en' && prob.execLabelEn ? prob.execLabelEn : prob.execLabel) + T('（対話は下の履歴に保存）', ' (dialogue saved in the history below)');
+      };
+      last.innerHTML = COORD.lastText();
+      last.hidden = true;
+    }, execAt + 2600);
+  }
+
+  function tick(){
+    S.day++;
+    var due = S.pending.filter(function(p){ return p.day <= S.day; });
+    S.pending = S.pending.filter(function(p){ return p.day > S.day; });
+    due.forEach(function(p){ p.fn(); });
+    // production at each plant
+    S.plants.forEach(function(p, pi){
+      if(p.maintLeft > 0){ p.maintLeft--; }
+      else if(p.onOrder > 0){
+        var q = Math.min(PROD[pi], p.onOrder);
+        p.onOrder -= q; p.ready += q;
+      }
+    });
+    // dispatch: each plant ships its ready stock to the DC with the lowest coverage
+    S.plants.forEach(function(p, pi){
+      while(p.ready > 0){
+        var qty = Math.min(1400, p.ready);
+        p.ready -= qty;
+        var cov = S.dcs.map(function(d, di){ return d.avail + inboundDC(di); });
+        var di = cov.indexOf(Math.min.apply(null, cov));
+        S.ship.push({ pi:pi, di:di, qty:qty, eta:S.day + ETA[pi][di] });
+      }
+    });
+    // arrivals at DCs
+    S.ship = S.ship.filter(function(x){
+      if(x.eta <= S.day){ S.dcs[x.di].avail += x.qty; return false; }
+      return true;
+    });
+    // per-DC: B2B allocation consumption + refill, then replenish its retail area
+    S.dcs.forEach(function(d, di){
+      var b = Math.min(d.alloc, B2B[di]);
+      d.alloc -= b;
+      var take = Math.min(d.avail, Math.max(0, ALLOC_T[di] - d.alloc));
+      d.avail -= take; d.alloc += take;
+      var inBc = sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; });
+      var want = SHELF_T[di] - S.shelf[di] - inBc;
+      if(want > 0){
+        var t = Math.min(d.avail, want);
+        if(t > 0){ d.avail -= t; S.bc.push({ di:di, qty:t, eta:S.day + 2 }); }
+      }
+    });
+    // arrivals at retail
+    S.bc = S.bc.filter(function(x){
+      if(x.eta <= S.day){ S.shelf[x.di] += x.qty; return false; }
+      return true;
+    });
+    // retail sales — unmet demand is a stockout, recorded once per episode
+    S.shelf = S.shelf.map(function(sh, ri){
+      var dem = Math.round(DAILY[ri] * S.boost[ri]);
+      var sold = Math.min(sh, dem);
+      var unmet = dem - sold;
+      if(unmet > 0){
+        S.lost += unmet;
+        if(!S.outEpi[ri]){
+          S.outEpi[ri] = true;
+          logEvent({ origin:RETS[ri].key, lv:'alert', lvLabel:'ALERT', canon:'StockoutOccurred', impact:'小 / 小 / 大',
+            title:'欠品発生 — ' + RETS[ri].area + '（需要 ' + fmt(dem) + ' に対し ' + fmt(unmet) + ' 不足）',
+            titleEn:'Stockout — ' + RETS[ri].areaEn + ' (' + fmt(unmet) + ' short vs demand ' + fmt(dem) + ')',
+            react:{
+              a:{ 0:'orders', 1:'', 2:'mid', 3:'影響なし' },
+              b:{ 0:'alloc', 1:'', 2:'bad', 3:'補充急務' },
+              c:{ 0:'demand', 1:'−' + fmt(unmet), 2:'bad', 3:'販売ロス' }
+            }});
+        }
+      } else S.outEpi[ri] = false;
+      return sh - sold;
+    });
+    S.boost.forEach(function(b, ri){
+      if(S.boostLeft[ri] > 0){
+        S.boostLeft[ri]--;
+        if(S.boostLeft[ri] <= 0) S.boost[ri] = 1;
+      }
+    });
+    // auto-ordering keeps the network alive
+    var cover = (totAvail() + transitSum() + totOnOrder()) / (demandTot() + b2bTot());
+    if(cover < 7){
+      var pi = S.plants[0].onOrder <= S.plants[1].onOrder ? 0 : 1;
+      S.plants[pi].onOrder += 2000;
+    }
+    histN.push(coverNet()); if(histN.length > 60) histN.shift();
+    histW.push(worstCover().v); if(histW.length > 60) histW.shift();
+    if(S.day >= S.nextEvent){
+      fireEvent();
+      S.nextEvent = S.day + Math.round(rnd(5, 9));
+    }
+    render();
+  }
+
+  function drawSpark(){
+    var cv = $('spark');
+    if(!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    if(histN.length < 2) return;
+    var PL = 30;
+    var raw = 0;
+    histN.forEach(function(v){ if(v > raw) raw = v; });
+    histW.forEach(function(v){ if(v > raw) raw = v; });
+    var step = raw <= 10 ? 2 : 5;
+    var max = Math.max(Math.ceil(raw * 1.15 / step) * step, step * 2);
+    function Y(v){ return H - 4 - (v / max) * (H - 10); }
+    ctx.font = '9px monospace'; ctx.textAlign = 'right';
+    for(var gv = step; gv <= max; gv += step){
+      ctx.strokeStyle = '#22314a'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PL, Y(gv)); ctx.lineTo(W, Y(gv)); ctx.stroke();
+      ctx.fillStyle = '#5f7ca6';
+      ctx.fillText(gv + (LANG === 'en' ? 'd' : '日'), PL - 4, Y(gv) + 3);
+    }
+    ctx.textAlign = 'left';
+    var ty = Y(3);
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = 'rgba(255,122,122,.6)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(PL, ty); ctx.lineTo(W, ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,154,154,.95)';
+    ctx.fillText(LANG === 'en' ? '3d' : '3日', W - 18, ty + 11);
+    function line(data, color){
+      ctx.beginPath();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+      data.forEach(function(v, i){
+        var x = PL + (i / Math.max(1, data.length - 1)) * (W - PL - 4);
+        var y = Y(v);
+        if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    line(histN, '#4da3ff');
+    line(histW, '#ffb454');
+  }
+
+  var LANES_IN = [], LANES_OUT = [], CONT = [];
+  function render(){
+    $('tm-day').textContent = 'Day ' + S.day;
+    $('tm-events').textContent = S.events;
+    var hl = Math.max(1, histN.length);
+    $('ax-l').textContent = 'Day ' + Math.max(1, S.day - (hl - 1));
+    $('ax-m').textContent = 'Day ' + Math.max(1, S.day - Math.floor((hl - 1) / 2));
+    $('ax-r').textContent = T('現在 Day ', 'Now · Day ') + S.day;
+    var lw = $('leg-worst');
+    if(lw){ var wc2 = worstCover(); lw.textContent = '(' + T(AREA_N[wc2.di][0], AREA_N[wc2.di][1]) + ' ' + (Math.round(wc2.v * 10) / 10) + T('日', 'd') + ')'; }
+    $('k-avail').textContent = fmt(totAvail());
+    $('k-alloc').textContent = fmt(totAlloc());
+    $('k-transit').textContent = fmt(transitSum());
+    $('k-order').textContent = fmt(totOnOrder());
+    $('k-onhand').textContent = fmt(totOnHand() + shelfTot());
+    var cover = (totAvail() + transitSum() + totOnOrder()) / (demandTot() + b2bTot());
+    $('k-cover').innerHTML = (Math.round(cover * 10) / 10) + ' <small>' + T('日', 'days') + '</small>';
+    // map pills
+    var el;
+    el = $('sv-a1'); if(el) el.textContent = fmt(S.plants[0].onOrder);
+    el = $('sv-a2'); if(el) el.textContent = fmt(S.plants[1].onOrder);
+    S.dcs.forEach(function(d, di){
+      el = $('sv-b' + (di + 1)); if(el) el.textContent = fmt(onHandDC(di));
+      el = $('sv-c' + (di + 1)); if(el) el.textContent = fmt(S.shelf[di]);
+    });
+    [0, 1].forEach(function(pi){
+      var prod = $('sv-a' + (pi + 1) + '-prod'), dot = $('dot-a' + (pi + 1));
+      if(prod && dot){
+        if(S.plants[pi].maintLeft > 0){ prod.textContent = T('ライン保全停止中', 'Line stopped (maint.)'); prod.style.color = 'var(--warn)'; dot.style.background = 'var(--warn)'; }
+        else { prod.textContent = T('ライン稼働中', 'Line running'); prod.style.color = 'var(--ok)'; dot.style.background = 'var(--ok)'; }
+      }
+    });
+    // outbound lane tooltips + containers follow actual shipments
+    LANES_OUT.forEach(function(L){
+      if(!L.line.getTooltip || !L.line.getTooltip()) return;
+      var q = sum(S.bc.filter(function(x){ return x.di === L.di; }), function(x){ return x.qty; });
+      if(q > 0){ L.line.setTooltipContent('補充中<b>' + fmt(q) + '</b>'); L.line.openTooltip(); }
+      else L.line.closeTooltip();
+    });
+    CONT.forEach(function(c){
+      var n;
+      if(c.kind === 'in') n = S.ship.filter(function(x){ return x.pi === c.pi && x.di === c.di; }).length;
+      else n = S.bc.filter(function(x){ return x.di === c.di; }).length;
+      c.marker.setOpacity(c.slot < Math.min(c.max, n) ? 1 : 0);
+    });
+    // table
+    $('t-a1-order').textContent = fmt(S.plants[0].onOrder);
+    $('t-a2-order').textContent = fmt(S.plants[1].onOrder);
+    S.dcs.forEach(function(d, di){
+      var p = 't-b' + (di + 1);
+      $(p + '-onhand').textContent = fmt(onHandDC(di));
+      $(p + '-avail').textContent = fmt(S.dcs[di].avail);
+      $(p + '-alloc').textContent = fmt(S.dcs[di].alloc);
+      $(p + '-blocked').textContent = fmt(S.dcs[di].blocked);
+      $(p + '-in').textContent = fmt(inboundDC(di));
+      $('t-c' + (di + 1) + '-shelf').textContent = fmt(S.shelf[di]);
+      $('t-c' + (di + 1) + '-in').textContent = fmt(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
+    });
+    $('t-onhand').textContent = fmt(totOnHand() + shelfTot());
+    $('t-avail').textContent = fmt(totAvail());
+    $('t-alloc').textContent = fmt(totAlloc());
+    $('t-blocked').textContent = fmt(totBlocked());
+    $('t-in').textContent = fmt(transitSum());
+    $('t-order').textContent = fmt(totOnOrder());
+    var dis = S.disputed.map(function(v, i){ return i; }).filter(function(i){ return S.disputed[i] > 0; });
+    $('dispute-line').innerHTML = dis.length
+      ? dis.map(function(i){ return '<span class="st-disputed">' + T('棚卸差異 ', 'Inventory discrepancy ') + S.disputed[i] + ' (' + NM(DCS[i]) + ')' + T(' — 調査中。帳簿値は上書きせず係争中として保持', ' — under investigation. Book values are kept as disputed, never overwritten') + '</span>'; }).join('<br>')
+      : T('なし', 'None');
+    // company systems
+    $('v-a-orders').textContent = fmt(totOnOrder());
+    $('v-a-transit').textContent = fmt(transitSum());
+    $('v-a-own').textContent = fmt(totOnHand() + transitSum());
+    var stopped = [0, 1].filter(function(pi){ return S.plants[pi].maintLeft > 0; });
+    $('v-a-prod').textContent = stopped.length
+      ? stopped.map(function(pi){ return NM(PLANTS[pi]).replace('工場', '').replace(' Plant', ''); }).join(T('・', ', ')) + T(' 停止中', ' stopped')
+      : T('全工場 稼働中', 'All plants running');
+    $('v-b-onhand').textContent = fmt(totOnHand());
+    if(S.ship.length){
+      var nx = S.ship.slice().sort(function(x, y){ return x.eta - y.eta; })[0];
+      $('v-b-arrival').textContent = 'D' + nx.eta + ' · ' + fmt(nx.qty);
+    } else { $('v-b-arrival').textContent = T('予定なし', 'None scheduled'); }
+    $('v-b-alloc').textContent = fmt(totAlloc());
+    $('v-b-blocked').textContent = fmt(totBlocked());
+    $('v-c-shelf').textContent = fmt(shelfTot());
+    $('v-c-secured').textContent = fmt(secured());
+    $('v-c-avail').textContent = fmt(totAvail());
+    var boosted = S.boost.map(function(v, i){ return i; }).filter(function(ri){ return S.boost[ri] > 1; });
+    $('v-c-lost').textContent = fmt(S.lost);
+    $('v-c-demand').textContent = boosted.length
+      ? boosted.map(function(ri){ return AR(RETS[ri]).replace('エリア', '').replace(' area', '') + T(' 急増（x', ' surging (x') + S.boost[ri] + T('）', ')'); }).join(' / ')
+      : T('平常', 'Normal');
+    // per-site breakdown in company panels
+    [0, 1].forEach(function(pi){
+      $('st-a' + (pi + 1) + '-order').textContent = fmt(S.plants[pi].onOrder);
+      $('st-a' + (pi + 1) + '-transit').textContent = fmt(sum(S.ship.filter(function(x){ return x.pi === pi; }), function(x){ return x.qty; }));
+      var ln = $('st-a' + (pi + 1) + '-line');
+      if(S.plants[pi].maintLeft > 0){ ln.textContent = T('保全停止中', 'Maintenance'); ln.style.color = 'var(--warn)'; }
+      else { ln.textContent = T('稼働中', 'Running'); ln.style.color = 'var(--ok)'; }
+    });
+    S.dcs.forEach(function(d, di){
+      var p = 'st-b' + (di + 1);
+      $(p + '-onhand').textContent = fmt(onHandDC(di));
+      $(p + '-avail').textContent = fmt(S.dcs[di].avail);
+      $(p + '-alloc').textContent = fmt(S.dcs[di].alloc);
+      $(p + '-blocked').textContent = fmt(S.dcs[di].blocked);
+      $('st-c' + (di + 1) + '-shelf').textContent = fmt(S.shelf[di]);
+      $('st-c' + (di + 1) + '-in').textContent = fmt(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
+      var dm = $('st-c' + (di + 1) + '-dem');
+      if(S.boost[di] > 1){ dm.textContent = T('急増 x', 'Surging x') + S.boost[di]; dm.style.color = 'var(--warn)'; }
+      else { dm.textContent = T('平常', 'Normal'); dm.style.color = 'var(--sub)'; }
+    });
+    drawSpark();
+  }
+
+  /* ---- real map (Leaflet + OSM, darkened) ---- */
+  function curvePts(p, q, bend){
+    var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+    var dx = q[0] - p[0], dy = q[1] - p[1];
+    var cx = mx - dy * bend, cy = my + dx * bend;
+    var pts = [];
+    for(var i = 0; i <= 24; i++){
+      var t = i / 24, u = 1 - t;
+      pts.push([u * u * p[0] + 2 * u * t * cx + t * t * q[0], u * u * p[1] + 2 * u * t * cy + t * t * q[1]]);
+    }
+    return pts;
+  }
+  function sampleAt(pts, t){
+    var n = pts.length - 1;
+    var f = t * n, i = Math.min(n - 1, Math.floor(f)), u = f - i;
+    return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u];
+  }
+  var PILL_ICONS = {
+    a:{ color:'#4da3ff', svg:'<svg viewBox="0 0 24 24"><path d="M2.5 21v-9.6l5.5 3.5v-3.5l5.5 3.5V5.6h3.2V21z" fill="currentColor"/></svg>' },
+    b:{ color:'#ffb454', svg:'<svg viewBox="0 0 24 24"><path d="M3 21V9.4L12 4l9 5.4V21h-6.4v-5.4H9.4V21z" fill="currentColor"/></svg>' },
+    c:{ color:'#3fb96f', svg:'<svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z" fill="currentColor"/></svg>' }
+  };
+  function pill(id, head, rowLabel, valId, val, sub, subId, cls){
+    var ic = PILL_ICONS[id.charAt(0)];
+    return '<div class="sitepill' + (cls ? ' ' + cls : '') + '" id="pill-' + id + '">'
+      + '<div class="sp-head">' + (ic ? '<span class="sp-ic" style="color:' + ic.color + '">' + ic.svg + '</span>' : '') + head + '</div>'
+      + '<div class="sp-row"><span>' + rowLabel + '</span><b id="' + valId + '">' + val + '</b></div>'
+      + (sub ? '<div class="sp-sub"' + (subId ? ' id="' + subId + '"' : '') + '>' + sub + '</div>' : '')
+      + '</div>';
+  }
+  var SITE_MARKERS = [];
+  function pillHTML(def){
+    return pill(def.id, T(def.headJa, def.headEn), T(def.labelJa, def.labelEn), def.valId, def.val, def.subId ? T('ライン稼働中', 'Line running') : '', def.subId, def.cls);
+  }
+  function pillAnchor(s){
+    var wide = window.innerWidth >= 760;
+    var axf = s.axf, ay = s.ay;
+    if(LANG === 'en' && s.eaxf !== undefined) axf = s.eaxf;
+    if(wide && s.daxf !== undefined) axf = s.daxf;
+    if(wide && LANG === 'en' && s.edaxf !== undefined) axf = s.edaxf;
+    if(wide && s.day !== undefined) ay = s.day;
+    return [axf, ay];
+  }
+  function refreshPills(){
+    SITE_MARKERS.forEach(function(rec){
+      var w = window.innerWidth < 760 ? (LANG === 'en' ? 107 : 97) : (LANG === 'en' ? 147 : 137);
+      var an = pillAnchor(rec.s);
+      rec.m.setIcon(L.divIcon({ className:'siteicon', html:pillHTML(rec.def), iconSize:[w, 78], iconAnchor:[Math.round(w * an[0]), an[1]] }));
+    });
+  }
+  function initMap(){
+    var mapEl = $('map');
+    if(typeof L === 'undefined'){
+      if(mapEl) mapEl.innerHTML = '<div style="padding:18px; color:var(--sub); font-size:12px;">' + T('地図ライブラリを読み込めませんでした（通信環境をご確認ください）。', 'The map library could not be loaded (please check your connection).') + '</div>';
+      return;
+    }
+    var map = L.map('map', { zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false, zoomSnap:0.25 });
+    map.createPane('contPane'); map.getPane('contPane').style.zIndex = 620;
+    map.createPane('pillPane'); map.getPane('pillPane').style.zIndex = 640;
+    if(window.innerWidth < 760 && map.dragging) map.dragging.disable();
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    var bends = { '0-0':0.06, '0-1':0.10, '0-2':-0.06, '0-3':-0.05, '1-0':0.10, '1-1':0.08, '1-2':-0.08, '1-3':0.06 };
+    PLANTS.forEach(function(pl, pi){
+      DCS.forEach(function(dc, di){
+        var pts = curvePts(pl.at, dc.at, bends[pi + '-' + di] || 0.06);
+        var line = L.polyline(pts, { color:'#4da3ff', weight:2, opacity:.8, dashArray:'6 7' }).addTo(map);
+        LANES_IN.push({ pi:pi, di:di, line:line, pts:pts });
+      });
+    });
+    DCS.forEach(function(dc, di){
+      var pts = curvePts(dc.at, RETS[di].at, di % 2 === 0 ? 0.12 : -0.10);
+      var line = L.polyline(pts, { color:'#3fb96f', weight:2, opacity:.8, dashArray:'6 7' }).addTo(map);
+      LANES_OUT.push({ di:di, line:line, pts:pts });
+    });
+    var sites = [
+      { at:PLANTS[0].at, color:'#4da3ff', axf:-0.18, ay:47, daxf:-0.25, eaxf:-0.04, edaxf:-0.22, def: { id:'a1', headJa:'<span class="dot" id="dot-a1"></span>千葉工場 <span class="sp-code">PLT-CHB</span>', headEn:'<span class="dot" id="dot-a1"></span>Chiba Plant <span class="sp-code">PLT-CHB</span>', labelJa:'発注残', labelEn:'Backlog', valId:'sv-a1', val:'2,000', subId:'sv-a1-prod' } },
+      { at:PLANTS[1].at, color:'#4da3ff', axf:0.49, ay:114, def: { id:'a2', headJa:'<span class="dot" id="dot-a2"></span>愛知工場 <span class="sp-code">PLT-AIC</span>', headEn:'<span class="dot" id="dot-a2"></span>Aichi Plant <span class="sp-code">PLT-AIC</span>', labelJa:'発注残', labelEn:'Backlog', valId:'sv-a2', val:'1,400', subId:'sv-a2-prod' } },
+      { at:DCS[0].at, color:'#9fb6d9', axf:0.30, ay:72, def: { id:'b1', headJa:'北海道DC <span class="sp-code">DC-HKD</span>', headEn:'Hokkaido DC <span class="sp-code">DC-HKD</span>', labelJa:'実在庫', labelEn:'On Hand', valId:'sv-b1', val:'1,800' } },
+      { at:DCS[1].at, color:'#9fb6d9', axf:-0.18, ay:97, daxf:-0.45, eaxf:-0.06, def: { id:'b2', headJa:'関東DC <span class="sp-code">DC-KNT</span>', headEn:'Kanto DC <span class="sp-code">DC-KNT</span>', labelJa:'実在庫', labelEn:'On Hand', valId:'sv-b2', val:'3,800' } },
+      { at:DCS[2].at, color:'#9fb6d9', axf:0.52, ay:36, daxf:0.10, day:28, eaxf:0.28, edaxf:0.20, def: { id:'b3', headJa:'関西DC <span class="sp-code">DC-KNS</span>', headEn:'Kansai DC <span class="sp-code">DC-KNS</span>', labelJa:'実在庫', labelEn:'On Hand', valId:'sv-b3', val:'2,500' } },
+      { at:DCS[3].at, color:'#9fb6d9', axf:0.55, ay:72, eaxf:0.43, edaxf:0.60, def: { id:'b4', headJa:'九州DC <span class="sp-code">DC-KYS</span>', headEn:'Kyushu DC <span class="sp-code">DC-KYS</span>', labelJa:'実在庫', labelEn:'On Hand', valId:'sv-b4', val:'1,600' } },
+      { at:RETS[0].at, color:'#3fb96f', axf:0.85, ay:-10, daxf:1.10, def: { id:'c1', headJa:'小売 北海道 <span class="sp-code">RTL-HKD</span>', headEn:'Retail Hokkaido <span class="sp-code">RTL-HKD</span>', labelJa:'店舗在庫', labelEn:'Stock', valId:'sv-c1', val:'500', cls:'below' } },
+      { at:RETS[1].at, color:'#3fb96f', axf:-0.13, ay:-50, daxf:-0.55, day:-62, def: { id:'c2', headJa:'小売 首都圏 <span class="sp-code">RTL-KNT</span>', headEn:'Greater Tokyo <span class="sp-code">RTL-KNT</span>', labelJa:'店舗在庫', labelEn:'Stock', valId:'sv-c2', val:'1,200', cls:'below' } },
+      { at:RETS[2].at, color:'#3fb96f', axf:0.37, ay:-39, daxf:-0.05, eaxf:0.25, edaxf:-0.05, def: { id:'c3', headJa:'小売 関西 <span class="sp-code">RTL-KNS</span>', headEn:'Retail Kansai <span class="sp-code">RTL-KNS</span>', labelJa:'店舗在庫', labelEn:'Stock', valId:'sv-c3', val:'800', cls:'below' } },
+      { at:RETS[3].at, color:'#3fb96f', axf:0.50, ay:-10, eaxf:0.42, def: { id:'c4', headJa:'小売 九州 <span class="sp-code">RTL-KYS</span>', headEn:'Retail Kyushu <span class="sp-code">RTL-KYS</span>', labelJa:'店舗在庫', labelEn:'Stock', valId:'sv-c4', val:'450', cls:'below' } }
+    ];
+    var pillW = window.innerWidth < 760 ? (LANG === 'en' ? 107 : 97) : (LANG === 'en' ? 147 : 137);
+    var wide = window.innerWidth >= 760;
+    sites.forEach(function(s){
+      L.circleMarker(s.at, { radius:5, color:'#d7e1ee', weight:2, fillColor:s.color, fillOpacity:1 }).addTo(map);
+      var an = pillAnchor(s);
+      var mk = L.marker(s.at, { pane:'pillPane', icon: L.divIcon({ className:'siteicon', html:pillHTML(s.def), iconSize:[pillW, 78], iconAnchor:[Math.round(pillW * an[0]), an[1]] }), interactive:false }).addTo(map);
+      SITE_MARKERS.push({ m:mk, def:s.def, s:s });
+    });
+    function mkCont(pts, color, dur, off, info){
+      var m = L.marker(pts[0], { pane:'contPane', icon: L.divIcon({ className:'siteicon', html:'<div class="cont" style="background:' + color + ';"></div>', iconSize:[17, 12], iconAnchor:[8, 6] }), interactive:false }).addTo(map);
+      var c = { marker:m, pts:pts, dur:dur, off:off, kind:info.kind, pi:info.pi, di:info.di, slot:info.slot, max:info.max };
+      CONT.push(c);
+      return c;
+    }
+    LANES_IN.forEach(function(L){
+      mkCont(L.pts, '#4da3ff', 9000, 0, { kind:'in', pi:L.pi, di:L.di, slot:0, max:2 });
+      mkCont(L.pts, '#4da3ff', 9000, 0.5, { kind:'in', pi:L.pi, di:L.di, slot:1, max:2 });
+    });
+    LANES_OUT.forEach(function(L){
+      mkCont(L.pts, '#3fb96f', 7000, 0.25, { kind:'out', di:L.di, slot:0, max:1 });
+    });
+    var animNow = 0;
+    setInterval(function(){
+      if(!S.running) return;
+      animNow += 60 * SPEED;
+      CONT.forEach(function(c){
+        var t = ((animNow / c.dur) + c.off) % 1;
+        c.marker.setLatLng(sampleAt(c.pts, t));
+      });
+    }, 60);
+    if(window.innerWidth < 760) map.setView([37.90, 136.60], 4.75);
+    else map.setView([38.30, 136.80], 4.75);
+  }
+
+  var SPEED = 1;
+  var dayTimer = null;
+  function startDayTimer(){
+    if(dayTimer) clearInterval(dayTimer);
+    dayTimer = setInterval(function(){ if(S.running) tick(); }, Math.round(1400 / SPEED));
+  }
+  startDayTimer();
+  function paintSpeed(){
+    var sel = $('sel-speed'); if(!sel) return;
+    sel.value = String(SPEED);
+  }
+  function setSpeed(f){
+    var ratio = SPEED / f;
+    SPEED = f;
+    COORD.timers.forEach(function(t){
+      if(t.done) return;
+      if(t.id){ clearTimeout(t.id); t.id = null; t.remaining = Math.max(30, (t.fireAt - Date.now()) * ratio); schedT(t); }
+      else t.remaining = Math.max(30, t.remaining * ratio);
+    });
+    startDayTimer();
+    paintSpeed();
+  }
+  $('sel-speed').addEventListener('change', function(){ setSpeed(parseFloat(this.value)); });
+  var SVG_PAUSE = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2.4" y="1.8" width="4.1" height="12.4" rx="1.3" fill="currentColor"/><rect x="9.5" y="1.8" width="4.1" height="12.4" rx="1.3" fill="currentColor"/></svg>', SVG_PLAY = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.2 2.1c0-.8.9-1.3 1.6-.9l7.4 5.9c.6.5.6 1.3 0 1.8l-7.4 5.9c-.7.4-1.6-.1-1.6-.9V2.1z" fill="currentColor"/></svg>';
+  function paintPlay(){
+    var b = $('play'); if(!b) return;
+    b.innerHTML = S.running ? SVG_PAUSE : SVG_PLAY;
+    b.setAttribute('aria-label', S.running ? T('一時停止', 'Pause') : T('再開', 'Resume'));
+  }
+  paintPlay();
+  $('play').addEventListener('click', function(){
+    S.running = !S.running;
+    paintPlay();
+    if(!S.running) coordHold(); else coordRelease();
+  });
+  var toastTimer = null, btnBusy = false, TOAST = null;
+  function paintToast(){
+    if(!TOAST) return;
+    var toast = $('toast');
+    var head = '<span class="th">' + T('イベント発生 · Day ', 'Event · Day ') + TOAST.day + '</span>';
+    if(TOAST.mode === 'event' && lastEvent){
+      var suffix = TOAST.outcome === 'started' ? T(' — 協調を開始しました', ' — coordination started') : T(' — 協調なしのイベントです', ' — no coordination needed');
+      toast.innerHTML = head + '<span class="lv ' + lastEvent.lv + '">' + (lastEvent.lv === 'coord' ? T('協調', 'Coordination') : lastEvent.lvLabel) + '</span> ' + nwNames(LANG === 'en' && lastEvent.titleEn ? lastEvent.titleEn : lastEvent.title) + suffix;
+    } else if(TOAST.mode === 'busy'){
+      toast.innerHTML = head + T('協調が進行中です。協調イベントは、現在の協調が終わるまで発生しません。', 'A coordination is in progress. Coordination events will not fire until it finishes.');
+    } else {
+      toast.innerHTML = head + T('現在発生できるイベントがありません。', 'No event can occur right now.');
+    }
+  }
+  $('btn-event').addEventListener('click', function(){
+    var wasActive = COORD.active;
+    var def = wasActive ? null : fireEvent(true);
+    var toast = $('toast');
+    if(!def) TOAST = { mode: wasActive ? 'busy' : 'none', day: S.day };
+    else TOAST = { mode:'event', day: S.day, outcome: COORD.active ? 'started' : 'plain' };
+    paintToast();
+    toast.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 5000);
+    if(!btnBusy){
+      btnBusy = true;
+      var btn = this;
+      btn.classList.add('fired');
+      setTimeout(function(){ btn.classList.remove('fired'); btnBusy = false; }, 600);
+    }
+  });
+
+  function paintEventBtn(){
+    if(typeof btnBusy !== 'undefined' && btnBusy) return;
+    var w = (typeof window !== 'undefined' && window.innerWidth) || 1024;
+    $('btn-event').textContent = (w <= 640 && LANG !== 'en') ? 'イベント発生' : T('イベントを発生させる', 'Trigger Event');
+  }
+  if(typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', paintEventBtn);
+  $('btn-lang').addEventListener('click', function(){
+    LANG = LANG === 'en' ? 'ja' : 'en';
+    applyLang();
+  });
+  paintEventBtn();
+  initMap();
+  logEvent({ origin:'b1', lv:'info', lvLabel:'INFO', canon:'MonitoringStarted', impact:'—', impactEn:'—',
+    title:'モニタリング開始 — 全拠点（2工場 / 4DC / 4エリア）の連携を確認',
+    titleEn:'Monitoring started — link confirmed across all sites (2 plants / 4 DCs / 4 areas)',
+    react:{} });
+  S.events = 0;
+  render();
+</script>
+</body>
+</html>
