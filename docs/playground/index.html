@@ -1763,8 +1763,14 @@ function showIdlePair(){
   showIdlePair();
   setInterval(function(){
     if(BUS.mode !== 'idle') return;
-    BUS.pairIdx++;
-    showIdlePair();
+    var live = $('bus-live'); if(!live) return;
+    live.style.transition = 'opacity .25s'; live.style.opacity = '0';
+    setTimeout(function(){
+      live.style.opacity = '1'; /* always fade back in, whatever state the bus is in now */
+      if(BUS.mode !== 'idle') return;
+      BUS.pairIdx++;
+      showIdlePair();
+    }, 260);
   }, 2800);
   logEvent({ origin:'b1', lv:'info', lvLabel:'INFO', canon:'MonitoringStarted', impact:'—', impactEn:'—',
     title:'モニタリング開始 — 全拠点（2工場 / 4DC / 4エリア）の連携を確認',
