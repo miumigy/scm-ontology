@@ -317,6 +317,7 @@
   .hist-head .t{font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--dim);}
   .hist-head .tg{font-size:10.5px; color:#b48cff; font-family:var(--mono); white-space:nowrap;}
   #coord-hist-body[hidden]{display:none;}
+  .hist-note{font-size:10.5px; color:var(--dim); padding:7px 2px 2px; line-height:1.6;}
   .typing{font-size:11px; color:var(--dim); padding:2px 4px;}
   #coord-thread .amsg{animation:msgin .34s cubic-bezier(.21,.82,.35,1) both;}
   #coord-thread .typing{animation:msgin .25s ease-out both;}
@@ -417,7 +418,7 @@
       <div class="coord-last" id="coord-last" hidden></div>
       <div id="coord-hist" hidden>
         <button class="hist-head" id="coord-hist-head" type="button"><span class="t"><span data-t="histHead">過去の協調解決</span><span data-t="histL">（</span><span id="coord-hist-n">0</span><span data-t="histUnit">件</span><span data-t="histR">）</span><span data-t="histTap">— タップで対話を表示</span></span><span class="tg" id="coord-hist-tg">開く</span></button>
-        <div id="coord-hist-body" hidden><div id="coord-hist-list"></div></div>
+        <div id="coord-hist-body" hidden><div class="hist-note" data-t="histNote">決定の経緯はスナップショット → 実行 → 評価として記録され、後から全社で検証できます。</div><div id="coord-hist-list"></div></div>
       </div>
     </div>
   </div>
@@ -560,6 +561,7 @@
     sparkT:['カバー日数の推移（直近60日）','Coverage Trend (Last 60 Days)'], legA:['最逼迫エリア','Tightest'], legD:['危険水準 3日','Danger 3d'],
     legS:['全体カバー','Network'], legCoord:['協調','Coord.'], legAlert:['欠品','Stockout'],
     grpA:['製造','Manufacturing'], grpB:['物流','Logistics'], grpC:['小売','Retail'],
+    histNote:['決定の経緯はスナップショット → 実行 → 評価として記録され、後から全社で検証できます。','Decision lineage is recorded as snapshot \u2192 execution \u2192 evaluation, so every company can verify it afterwards.'],
     disputedLbl:['係争中情報：','Disputed: '],
     logT:['業務イベントログ','Business Event Log'], lhTime:['時刻','Time'], lhType:['区分','Type'], lhBody:['内容','Event'], lhImpact:['影響 A/B/C','Impact A/B/C'],
     logNote:['イベントは基準形で一度だけ登録され、各社には自社の指標に変換して連携されます。',
@@ -1283,10 +1285,10 @@ function showIdlePair(){
     later(function(){
       ['a', 'b', 'c'].forEach(markAgree);
       var sysMsgJa = { who:'sys', tag:'実行', tagCls:'agree',
-        body: prob.execLabel + '。決定の経緯はスナップショット → 実行 → 評価として残り、後から全社で検証できる。',
+        body: prob.execLabel + '。',
         canOnly:'ConsensusReached → CoordinationExecuted' };
       var sysMsgEn = { who:'sys', tag:'実行', tagCls:'agree',
-        body: (prob.execLabelEn || prob.execLabel) + '. The decision lineage is recorded as snapshot → execution → evaluation, so every company can verify it later.',
+        body: (prob.execLabelEn || prob.execLabel) + '.',
         canOnly:'ConsensusReached → CoordinationExecuted' };
       var sysMsg = LANG === 'en' ? sysMsgEn : sysMsgJa;
       ['a', 'b', 'c'].forEach(function(k){ var st = $('stub-' + k); if(st){ st.classList.remove('flow'); void st.offsetWidth; st.classList.add('flow'); } });
