@@ -585,7 +585,7 @@
   var PROD = [700, 700];
   var ETA = [[4, 2, 4, 5], [5, 3, 2, 4]]; // lead time (days) per lane: plants x DCs (Hokkaido/Kanto/Kansai/Kyushu)
   var DAILY = [110, 270, 180, 100], B2B = [80, 150, 100, 70], ALLOC_T = [800, 1500, 1000, 700], SHELF_T = [500, 1200, 800, 450];
-  var histN = [], histW = [];
+  var histN = [], histW = [], histE = [], dayMark = 0;
 
   function sum(arr, f){ return arr.reduce(function(s, x){ return s + f(x); }, 0); }
   function totAvail(){ return sum(S.dcs, function(d){ return d.avail; }); }
@@ -671,6 +671,8 @@
     });
   }
   function logEvent(o){
+    if(o.lv === 'coord') dayMark = Math.max(dayMark, 1);
+    if(o.lv === 'alert') dayMark = 2;
     S.events++;
     lastEvent = o;
     o.day = S.day;
@@ -1250,6 +1252,8 @@
     }
     histN.push(coverNet()); if(histN.length > 60) histN.shift();
     histW.push(worstCover().v); if(histW.length > 60) histW.shift();
+    histE.push(dayMark); if(histE.length > 60) histE.shift();
+    dayMark = 0;
     if(S.day >= S.nextEvent){
       fireEvent();
       S.nextEvent = S.day + Math.round(rnd(5, 9));
@@ -1265,14 +1269,17 @@
     ctx.clearRect(0, 0, W, H);
     if(histN.length < 2) return;
     var PL = 30;
-    var raw = 0;
-    histN.forEach(function(v){ if(v > raw) raw = v; });
-    histW.forEach(function(v){ if(v > raw) raw = v; });
-    var step = raw <= 10 ? 2 : 5;
-    var max = Math.max(Math.ceil(raw * 1.15 / step) * step, step * 2);
-    function Y(v){ return H - 4 - (v / max) * (H - 10); }
+    var lo = Infinity, hi = -Infinity;
+    histN.forEach(function(v){ if(v < lo) lo = v; if(v > hi) hi = v; });
+    histW.forEach(function(v){ if(v < lo) lo = v; if(v > hi) hi = v; });
+    lo = Math.max(0, Math.floor(Math.min(lo, 3) - 1));
+    hi = Math.ceil(hi + 1);
+    if(hi - lo < 4) hi = lo + 4;
+    var range = hi - lo;
+    var step = range <= 6 ? 1 : (range <= 14 ? 2 : 5);
+    function Y(v){ return H - 4 - ((v - lo) / range) * (H - 10); }
     ctx.font = '9px monospace'; ctx.textAlign = 'right';
-    for(var gv = step; gv <= max; gv += step){
+    for(var gv = Math.ceil(lo / step) * step; gv <= hi; gv += step){
       ctx.strokeStyle = '#22314a'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(PL, Y(gv)); ctx.lineTo(W, Y(gv)); ctx.stroke();
       ctx.fillStyle = '#5f7ca6';
@@ -1298,6 +1305,13 @@
     }
     line(histN, '#4da3ff');
     line(histW, '#ffb454');
+    histE.forEach(function(mk, i){
+      if(!mk) return;
+      var x = PL + (i / Math.max(1, histE.length - 1)) * (W - PL - 4);
+      ctx.strokeStyle = mk === 2 ? '#ff7a7a' : '#b48cff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x, H - 4); ctx.lineTo(x, H - 12); ctx.stroke();
+    });
   }
 
   var LANES_IN = [], LANES_OUT = [], CONT = [];
