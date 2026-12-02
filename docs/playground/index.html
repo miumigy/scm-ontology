@@ -183,7 +183,7 @@
   .logscroll{height:300px; overflow-y:auto; overflow-x:hidden;}
   .invtable td{font-weight:700;}
   .invtable td .u{font-size:.62em; font-weight:400; color:var(--sub); margin-left:1px;}
-  .invtable tr.grp td{background:#0d1626; font-size:10.5px; font-weight:800; letter-spacing:.08em; padding:5px 8px 4px; color:var(--sub); border-top:1px solid var(--line);}
+  .invtable tr.grp td{background:#0d1626; font-size:10.5px; font-weight:800; letter-spacing:.08em; padding:5px 8px 4px 14px; color:var(--sub); border-top:1px solid var(--line);}
   .invtable tr.grp.g-a td{box-shadow:inset 3px 0 #4da3ff;}
   .invtable tr.grp.g-b td{box-shadow:inset 3px 0 #ffb454;}
   .invtable tr.grp.g-c td{box-shadow:inset 3px 0 #3fb96f;}
@@ -380,17 +380,18 @@
     html[lang="en"] .invtable th{font-size:10px; padding:7px 5px;}
     html[lang="en"] .invtable td{padding:7px 5px; font-size:11.5px;}
     html[lang="en"] .invtable td.loc{font-size:11.5px;}
-    html[lang="en"] .invtable tr:first-child th:first-child{width:31%;}
-    html[lang="en"] .invtable tr:first-child th{width:17.25%;}
-    html[lang="en"] .invtable td{padding:6px 2px; font-size:10.5px;}
+    html[lang="en"] .invtable tr:first-child th:first-child{width:26%;}
+    html[lang="en"] .invtable tr:first-child th{width:18.5%;}
+    html[lang="en"] .invtable td{padding:6px 2px; font-size:11.5px;}
+    html[lang="en"] .invtable tr.grp td{padding:5px 8px 4px 14px;}
+    html[lang="en"] .invtable tr.total td{font-size:11px;}
     html[lang="en"] .invtable td.loc{white-space:normal; line-height:1.3;}
     html[lang="en"] .sitetable{font-size:12px;}
     html[lang="en"] .sitetable td.loc{white-space:normal; line-height:1.3; font-size:12.5px;}
   }
   @media(max-width:420px){
-    html[lang="en"] .invtable tr:first-child th:first-child{width:27%;}
-    html[lang="en"] .invtable tr:first-child th{width:18.25%;}
-    html[lang="en"] .invtable td{font-size:10px;}
+    html[lang="en"] .invtable tr:first-child th:first-child{width:26%;}
+    html[lang="en"] .invtable tr:first-child th{width:18.5%;}
     .topctl .btn{padding:6px 6px; font-size:10.5px;}
     .topctl select.btn{padding:6px 2px;}
     .topstat .daybadge{padding:2px 6px;}
@@ -564,7 +565,7 @@
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return Math.round(n).toLocaleString(); }
   function fmtq(n){ return fmt(n) + (LANG === 'en' ? ' pcs' : '個'); }
-  function fmtqHTML(n){ return fmt(n) + '<small class="u">' + (LANG === 'en' ? ' pcs' : '個') + '</small>'; }
+  function fmtqHTML(n){ return fmt(n) + '<small class="u">' + (LANG === 'en' ? 'pcs' : '個') + '</small>'; }
   function rnd(a, b){ return a + Math.random() * (b - a); }
   function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -1574,12 +1575,12 @@ function showIdlePair(){
       $('t-c' + (di + 1) + '-shelf').innerHTML = fmtqHTML(S.shelf[di]);
       $('t-c' + (di + 1) + '-in').innerHTML = fmtqHTML(sum(S.bc.filter(function(x){ return x.di === di; }), function(x){ return x.qty; }));
     });
-    $('t-onhand').textContent = fmtq(totOnHand() + shelfTot());
+    $('t-onhand').innerHTML = fmtqHTML(totOnHand() + shelfTot());
     $('t-avail').innerHTML = fmtqHTML(totAvail());
     $('t-alloc').innerHTML = fmtqHTML(totAlloc());
     $('t-blocked').innerHTML = fmtqHTML(totBlocked());
-    $('t-in').textContent = fmtq(transitSum());
-    $('t-order').textContent = fmtq(totOnOrder());
+    $('t-in').innerHTML = fmtqHTML(transitSum());
+    $('t-order').innerHTML = fmtqHTML(totOnOrder());
     var dis = S.disputed.map(function(v, i){ return i; }).filter(function(i){ return S.disputed[i] > 0; });
     $('dispute-line').innerHTML = dis.length
       ? dis.map(function(i){ return '<span class="st-disputed">' + T('棚卸差異 ', 'Inventory discrepancy ') + fmtq(S.disputed[i]) + ' (' + NM(DCS[i]) + ')' + T(' — 調査中。帳簿値は上書きせず係争中として保持', ' — under investigation. Book values are kept as disputed, never overwritten') + '</span>'; }).join('<br>')
