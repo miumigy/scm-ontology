@@ -1151,6 +1151,7 @@ function busPairHTML(who, loc, can){
 }
 function showIdlePair(){
   var live = $('bus-live'); if(!live) return;
+  live.style.opacity = '';
   var pr = IDLE_PAIRS[BUS.pairIdx % IDLE_PAIRS.length];
   live.className = 'mono livecanon pair';
   live.innerHTML = busPairHTML(pr.who, pr.loc, pr.can);
@@ -1211,6 +1212,7 @@ function showIdlePair(){
         bus.classList.add('flow');
         if(live && (m0.loc || m0.can)){
           BUS.mode = 'live';
+          live.style.opacity = '';
           live.className = 'mono livecanon pair';
           live.innerHTML = busPairHTML(who, m0.loc, m0.can);
           live.hidden = false;
@@ -1263,7 +1265,7 @@ function showIdlePair(){
       ['a', 'b', 'c'].forEach(function(k){ var st = $('stub-' + k); if(st){ st.classList.remove('flow'); void st.offsetWidth; st.classList.add('flow'); } });
       var busEl = $('coord-bus'), liveEl = $('bus-live');
       BUS.mode = 'done';
-      if(busEl){ busEl.classList.add('done'); if(liveEl){ liveEl.className = 'mono livecanon'; liveEl.textContent = 'ConsensusReached \u2192 CoordinationExecuted'; liveEl.hidden = false; } }
+      if(busEl){ busEl.classList.add('done'); if(liveEl){ liveEl.style.opacity = ''; liveEl.className = 'mono livecanon'; liveEl.textContent = 'ConsensusReached \u2192 CoordinationExecuted'; liveEl.hidden = false; } }
       /* the done state (and its label) is cleared by the completion step, so the pill swap never half-applies */
       if(COORD.live){ COORD.live.sysJa = sysMsgJa; COORD.live.sysEn = sysMsgEn; COORD.live.sysShown = true; }
       var d = document.createElement('div');
@@ -1761,14 +1763,8 @@ function showIdlePair(){
   showIdlePair();
   setInterval(function(){
     if(BUS.mode !== 'idle') return;
-    var live = $('bus-live'); if(!live) return;
-    live.style.transition = 'opacity .25s'; live.style.opacity = '0';
-    setTimeout(function(){
-      if(BUS.mode !== 'idle') return;
-      BUS.pairIdx++;
-      showIdlePair();
-      live.style.opacity = '1';
-    }, 260);
+    BUS.pairIdx++;
+    showIdlePair();
   }, 2800);
   logEvent({ origin:'b1', lv:'info', lvLabel:'INFO', canon:'MonitoringStarted', impact:'—', impactEn:'—',
     title:'モニタリング開始 — 全拠点（2工場 / 4DC / 4エリア）の連携を確認',
