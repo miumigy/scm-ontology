@@ -172,6 +172,13 @@
   @keyframes flg{0%,55%{background:rgba(63,185,111,.13);} 100%{background:transparent;}}
   @keyframes flm{0%,55%{background:rgba(224,169,62,.13);} 100%{background:transparent;}}
   @keyframes flb{0%,55%{background:rgba(224,93,79,.15);} 100%{background:transparent;}}
+  @media(max-width:640px){
+    .busline{flex-wrap:nowrap; min-height:36px; box-sizing:border-box;}
+    .busline [data-t="bus1"], .busline [data-t="bus2"]{display:none;}
+    .busline .livecanon{max-width:210px; overflow:hidden; text-overflow:ellipsis;}
+    .busline.done .mono:not(.livecanon){display:none;}
+    .busline.done .livecanon{max-width:300px;}
+  }
   @media(max-width:420px){ .mrow .vl{font-size:13.5px;} .mrow .dl{font-size:10px; margin-right:7px;} }
   .chip{font-size:10.5px; font-weight:800; border-radius:4px; padding:2px 9px; background:#22314a; color:var(--sub); white-space:nowrap; display:inline-block; margin-top:3px;}
   .chip.good{background:rgba(63,185,111,.16); color:var(--ok);}
@@ -1211,7 +1218,7 @@
       ['a', 'b', 'c'].forEach(function(k){ var st = $('stub-' + k); if(st){ st.classList.remove('flow'); void st.offsetWidth; st.classList.add('flow'); } });
       var busEl = $('coord-bus'), liveEl = $('bus-live');
       if(busEl){ busEl.classList.add('done'); if(liveEl){ liveEl.textContent = 'ConsensusReached \u2192 CoordinationExecuted'; liveEl.hidden = false; } }
-      later(function(){ if(busEl) busEl.classList.remove('done'); }, 2000);
+      /* the done state (and its label) is cleared by the completion step, so the pill swap never half-applies */
       if(COORD.live){ COORD.live.sysJa = sysMsgJa; COORD.live.sysEn = sysMsgEn; COORD.live.sysShown = true; }
       var d = document.createElement('div');
       d.className = 'amsg sys';
