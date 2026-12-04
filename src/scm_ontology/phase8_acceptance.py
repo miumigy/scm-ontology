@@ -1,23 +1,21 @@
-"""SCM OS Phase 8 Acceptance (P8-F).
+"""Phase 8 acceptance contract (SCM OS Persistent Graph).
 
-Closes **Phase 8 (SCM OS Persistent Graph)** with a deterministic acceptance
-contract: the Canonical Graph runtime is exposed through explicit persistence
-semantics (P8-A), implemented by interchangeable relational (P8-B) and Neo4j
-(P8-C) backends, versioned / replayable (P8-D), and bounded by an explicit
-scale / index boundary (P8-E).
+Deterministically probes the Phase 8 capability inventory - the Canonical
+Graph runtime exposed through explicit persistence semantics, implemented
+by interchangeable relational and Neo4j backends, versioned and replayable,
+within an explicit scale / index boundary - and folds the results into an
+immutable, content-addressed ``Phase8AcceptanceReport`` with an overall
+``accepted`` flag.
 
-P8-F defines an explicit Phase 8 capability inventory (P8-A..P8-E) and probes
-each capability deterministically, folding results into an immutable,
-content-addressed ``Phase8AcceptanceReport`` with an overall ``accepted`` flag.
-
-The Phase 8 acceptance criterion is two-fold:
+The acceptance gate is two-fold:
   1. every capability is operable (fail closed otherwise);
-  2. the **interchangeable backends gate** holds: the relational (P8-B) and
-     Neo4j (P8-C) reference backends produce byte-identical P8-A documents,
-     identical element/kind query answers (P8-E), and identical
-     snapshot/replay results (P8-D) for the reference workload.
+  2. the interchangeable-backends gate holds: the relational and Neo4j
+     reference backends produce byte-identical persistence documents,
+     identical element/kind query answers, and identical snapshot/replay
+     results for the reference workload.
 
-P8-F performs no external side effect and never mutates Canonical Truth.
+Acceptance performs no external side effect and never mutates Canonical
+Truth.
 """
 from __future__ import annotations
 

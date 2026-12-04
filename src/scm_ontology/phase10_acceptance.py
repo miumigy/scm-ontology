@@ -1,16 +1,17 @@
-"""SCM OS Phase 10 Acceptance (P10-G).
+"""Phase 10 acceptance contract (Autonomous SCM Control).
 
-Closes **Phase 10 (Autonomous SCM Control)** with a deterministic acceptance
-contract: a bounded SCM use case can autonomously observe -> reason -> propose
--> simulate -> evaluate -> obtain authorization -> execute -> learn from the
-outcome while remaining governed.
+Deterministically probes the Phase 10 capability inventory and folds the
+results into an immutable, content-addressed ``Phase10AcceptanceReport``
+with an overall ``accepted`` flag.
 
-P10-G folds the P10-A..P10-F capabilities into an immutable, content-addressed
-``Phase10AcceptanceReport`` with an overall ``accepted`` flag. The phase is
-accepted when every capability is operable AND the **governed autonomous-loop
-gate** (P10-G) holds.
+The phase is accepted when every capability is operable AND the governed
+autonomous-loop gate holds: a bounded SCM use case can autonomously
+observe -> reason -> propose -> simulate -> evaluate -> obtain
+authorization -> execute -> learn from the outcome while remaining
+governed.
 
-P10-G performs no external side effect and never mutates Canonical Truth.
+Acceptance performs no external side effect and never mutates Canonical
+Truth.
 """
 from __future__ import annotations
 
