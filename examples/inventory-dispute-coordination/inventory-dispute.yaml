@@ -1,0 +1,129 @@
+ontology: scm-ontology
+version: "0.1"
+fixture: worked-example-inventory-dispute-coordination
+
+# Machine-readable record of the worked example in README.md.
+# Source: the discrepancy coordination script of the SCM Ontology Playground
+# simulator. The dialogue is scripted; quantities other than the disputed
+# difference are read from the simulator's live state at run time.
+# This record is an illustrative example, not Canonical Truth.
+
+scenario:
+  id: WE-INV-DISPUTE-001
+  name: Inventory dispute coordination across three companies
+  summary: >
+    A cycle count finds book and physical stock 200 units apart at a
+    distribution centre. The difference is held as disputed - segregated
+    from available stock, book value untouched - while the three companies
+    agree on a countermeasure through the canonical layer.
+  item: LD-0900 (liquid laundry detergent refill, 900 g) - the traced item
+    of the simulator; the pattern is item-independent
+
+participants:
+  - id: manufacturer
+    role: Manufacturer
+    local_vocabulary: manufacturing terms
+  - id: logistics
+    role: Logistics operator (3PL, operates the distribution centres)
+    local_vocabulary: warehouse and transport terms
+  - id: retailer
+    role: Retailer
+    local_vocabulary: store and shelf terms
+
+vocabulary_mappings:
+  - speaker: logistics
+    local_term: "棚卸差異"
+    local_term_en: cycle-count variance
+    canonical: InventoryDisputed
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Stock where book and actual disagree
+  - speaker: manufacturer
+    local_term: "所有在庫"
+    local_term_en: owned stock
+    canonical: InventoryPosition
+    canonical_status: governed canonical concept
+    meaning: Whose stock, in which state
+  - speaker: logistics
+    local_term: "横持ち"
+    local_term_en: cross-dock
+    canonical: CrossDockCover
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Filling a gap from another site
+  - speaker: retailer
+    local_term: "確保見込み"
+    local_term_en: secured outlook
+    canonical: SecuredQuantity
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Quantity securable against inbound
+  - speaker: manufacturer
+    local_term: "引当順位"
+    local_term_en: allocation order
+    canonical: AllocationPriority
+    canonical_status: example-level proposal (not in the registry)
+    meaning: The order in which recipients are served
+
+event:
+  canonical: InventoryDisputed
+  quantity: 200
+  unit: pcs
+  handling:
+    disputed_quantity: segregated from available stock
+    book_value: never overwritten while the dispute is open
+    stance: >
+      Unresolved stays explicit. The disputed quantity is not absorbed
+      into available stock and not written off until the cause is
+      established - the same stance as no_match for unmapped terms.
+
+coordination:
+  - step: 1
+    speaker: logistics
+    act: detect and share
+    local_term: "棚卸差異"
+    canonical: InventoryDisputed
+  - step: 2
+    speaker: manufacturer
+    act: state impact
+    local_term: "所有在庫"
+    canonical: InventoryPosition
+    note: A write-down in owned-stock terms, but not used for ship /
+      no-ship decisions; the disputed flag is shared by all parties
+  - step: 3
+    speaker: logistics
+    act: propose countermeasure
+    local_term: "横持ち"
+    canonical: CrossDockCover
+    note: Cover from another DC, arriving in 2 days; investigation
+      continues in parallel
+  - step: 4
+    speaker: retailer
+    act: agree with condition
+    local_term: "確保見込み"
+    canonical: SecuredQuantity
+    condition: >
+      Allocation to the area served by the affected DC is prioritized
+      until the cover arrives
+  - step: 5
+    speaker: manufacturer
+    act: agree
+    local_term: "引当順位"
+    canonical: AllocationPriority
+
+consensus:
+  outcome: agreed_with_conditions
+  conditions:
+    - Priority allocation to the affected DC's service area until the
+      cross-dock cover arrives
+
+decision_lineage:
+  - stage: snapshot
+    record: "InventoryDisputed(200) at the affected DC; 200 units
+      segregated from available stock, book value untouched"
+  - stage: execution
+    record: "Cross-dock cover arranged from another DC (quantity =
+      min(200, source DC available)), arriving in 2 days; priority
+      allocation in force until arrival"
+  - stage: evaluation
+    record: "Cause established later: damage in transit.
+      DisputeResolved(cause=damage); the disputed amount is written off
+      and the dispute flag cleared - only at this point does the book
+      position change"
