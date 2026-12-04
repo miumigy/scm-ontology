@@ -1,18 +1,18 @@
-"""SCM OS Phase 9 Acceptance (P9-G).
+"""Phase 9 acceptance contract (Closed-Loop SCM OS Execution).
 
-Closes **Phase 9 (Closed-Loop SCM OS Execution)** with a deterministic
-acceptance contract: a reference SCM workflow operates as a governed closed
-loop against an injected external system.
+Deterministically probes the Phase 9 capability inventory and folds the
+results into an immutable, content-addressed ``Phase9AcceptanceReport``
+with an overall ``accepted`` flag.
 
-P9-G folds the P9-A..P9-F capabilities into an immutable, content-addressed
-``Phase9AcceptanceReport`` with an overall ``accepted`` flag. The phase is
-accepted when every capability is operable AND the **governed closed-loop gate**
-(P9-G) holds: the reference workflow traverses
-state -> decision -> authorization -> execution -> outcome -> canonical event ->
-updated state through the governed P9 path, with idempotency/retry/recovery
-semantics active.
+The phase is accepted when every capability is operable AND the governed
+closed-loop gate holds: the reference workflow traverses
+state -> decision -> authorization -> execution -> outcome -> canonical
+event -> updated state through the governed path, with
+idempotency/retry/recovery semantics active, against an injected external
+system.
 
-P9-G performs no external side effect and never mutates Canonical Truth.
+Acceptance performs no external side effect and never mutates Canonical
+Truth.
 """
 from __future__ import annotations
 

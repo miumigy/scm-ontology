@@ -1,19 +1,17 @@
-"""SCM OS Phase 7 Acceptance (P7-F).
+"""Phase 7 acceptance contract (SCM OS Real Data Plane).
 
-Closes Phase 7 (SCM OS Real Data Plane) with a deterministic acceptance
-contract: heterogeneous inputs are adapted, validated, canonicalized, identity
-resolved, and converged into a reproducible and traceable reference Canonical
-Graph, while preserving the Canonical Truth boundary.
+Deterministically probes the Phase 7 capability inventory - heterogeneous
+inputs adapted, validated, canonicalized, identity-resolved and converged
+into a reference Canonical Graph - and folds the results into an immutable,
+content-addressed ``Phase7AcceptanceReport`` with an overall ``accepted``
+flag.
 
-P7-F defines an explicit Phase 7 capability inventory (P7-A..P7-E) and probes
-each capability deterministically, folding results into an immutable,
-content-addressed ``Phase7AcceptanceReport`` with an overall ``accepted`` flag.
 The acceptance gate is two-fold: every capability must be operable, and the
 converged reference graph must be reproducible (stable content hash) and
-traceable (every node/edge/identity link carries provenance) without claiming
-Canonical Truth.
+traceable (every node, edge and identity link carries provenance) without
+claiming Canonical Truth.
 
-P7-F composes the existing P7-A..P7-E reference paths. It performs no external
+Acceptance composes existing reference paths only: it performs no external
 side effect and never mutates Canonical Truth.
 """
 from __future__ import annotations

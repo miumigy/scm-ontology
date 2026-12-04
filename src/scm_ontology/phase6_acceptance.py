@@ -1,15 +1,11 @@
-"""SCM OS Phase 6 Acceptance (P6-F).
+"""Phase 6 acceptance contract (SCM OS Control Plane).
 
-Closes Phase 6 (SCM OS Control Plane) with a deterministic acceptance contract:
-the major existing runtime capabilities are *discoverable* and *operable* from
-one coherent SCM OS surface.
+Deterministically probes the Phase 6 capability inventory - the
+control-plane surfaces and the underlying governed application - and folds
+the results into an immutable, content-addressed
+``Phase6AcceptanceReport`` with an overall ``accepted`` flag.
 
-P6-F defines an explicit Phase 6 capability inventory (the P6-A..P6-E
-control-plane surfaces plus the underlying governed R5 application), probes each
-capability deterministically, and folds the results into an immutable,
-content-addressed ``Phase6AcceptanceReport`` with an overall ``accepted`` flag.
-
-P6-F composes the existing P6-A..P6-E entry points. It re-derives no decision,
+Acceptance composes existing entry points only: it re-derives no decision,
 mutates no Canonical Truth, and performs no external side effect.
 """
 from __future__ import annotations
