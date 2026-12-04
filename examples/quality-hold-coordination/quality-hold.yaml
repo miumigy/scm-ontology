@@ -1,0 +1,135 @@
+ontology: scm-ontology
+version: "0.1"
+fixture: worked-example-quality-hold-coordination
+
+# Machine-readable record of the worked example in README.md.
+# Source: the quality hold coordination script of the SCM Ontology
+# Playground simulator. The dialogue is scripted; quantities are read
+# from the simulator's live state at run time.
+# This record is an illustrative example, not Canonical Truth.
+
+scenario:
+  id: WE-QUALITY-HOLD-001
+  name: Quality hold coordination across three companies
+  summary: >
+    A lot check moves 600 units into a quality hold (BLOCKED). The
+    companies confirm through the canonical lot identity that it is the
+    same lot, then cover the gap from another DC without touching the
+    held lot.
+  item: LD-0900 (liquid laundry detergent refill, 900 g) - the traced item
+    of the simulator; the pattern is item-independent
+
+participants:
+  - id: manufacturer
+    role: Manufacturer
+    local_vocabulary: manufacturing terms
+  - id: logistics
+    role: Logistics operator (3PL, operates the distribution centres)
+    local_vocabulary: warehouse and transport terms
+  - id: retailer
+    role: Retailer
+    local_vocabulary: store and shelf terms
+
+vocabulary_mappings:
+  - speaker: logistics
+    local_term: "品質保留"
+    local_term_en: QA hold
+    canonical: QualityHold
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Stock that cannot ship until cleared
+  - speaker: manufacturer
+    local_term: "出荷ロット"
+    local_term_en: shipment lot
+    canonical: LotIdentity
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Whether it is the same production lot
+  - speaker: logistics
+    local_term: "横持ち"
+    local_term_en: cross-dock
+    canonical: CrossDockCover
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Filling a gap from another site
+    note: Same mapping as in the inventory dispute example - written
+      once, reused across cases
+  - speaker: retailer
+    local_term: "確保見込み"
+    local_term_en: secured outlook
+    canonical: SecuredQuantity
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Quantity securable against inbound
+    note: Same mapping as in the inventory dispute example
+  - speaker: manufacturer
+    local_term: "検査結果"
+    local_term_en: inspection result
+    canonical: InspectionResult
+    canonical_status: example-level proposal (not in the registry)
+    meaning: The pass / fail judgement
+
+event:
+  canonical: QualityHold
+  quantity: 600
+  unit: pcs
+  detail: units moved from available to BLOCKED for a lot check
+  handling:
+    held_lot: not touched by the countermeasure
+    lot_identity: matched across companies in canonical form before any
+      countermeasure is agreed
+
+coordination:
+  - step: 1
+    speaker: logistics
+    act: detect and share
+    local_term: "品質保留"
+    canonical: QualityHold
+    note: The lot ID is shared in canonical form
+  - step: 2
+    speaker: manufacturer
+    act: state impact
+    local_term: "出荷ロット"
+    canonical: LotIdentity
+    note: The lot ID matches the manufacturer's shipment lot; inspection
+      results will be shared; all parties treat the lot as held
+  - step: 3
+    speaker: logistics
+    act: propose countermeasure
+    local_term: "横持ち"
+    canonical: CrossDockCover
+    note: Cover from another DC, arriving in 2 days; the held lot stays
+      untouched
+  - step: 4
+    speaker: retailer
+    act: agree with condition
+    local_term: "確保見込み"
+    canonical: SecuredQuantity
+    condition: >
+      When the hold is released, the cross-docked quantity is adjusted
+      back
+  - step: 5
+    speaker: manufacturer
+    act: agree
+    local_term: "検査結果"
+    canonical: InspectionResult
+    note: Agrees including the return adjustment; inspection results
+      within 2 days
+
+consensus:
+  outcome: agreed_with_conditions
+  conditions:
+    - When the hold is released, the cross-docked quantity is adjusted
+      back
+    - Manufacturer shares the inspection result within 2 days
+
+decision_lineage:
+  - stage: snapshot
+    record: "QualityHold(600, BLOCKED) at the affected DC; the lot
+      identified across companies via the canonical lot identity;
+      available stock -600"
+  - stage: execution
+    record: "Cross-dock cover arranged from another DC (quantity =
+      min(400, source DC available)), arriving in 2 days; the held lot
+      is not touched"
+  - stage: evaluation
+    record: "2 days later the inspection passes for all 600 units:
+      HoldReleased(600, pass) - the held quantity returns to available
+      stock, and the recorded return-adjustment condition becomes due
+      against the cover that arrived the same day"

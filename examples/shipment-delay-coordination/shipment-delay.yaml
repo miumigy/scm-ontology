@@ -1,0 +1,133 @@
+ontology: scm-ontology
+version: "0.1"
+fixture: worked-example-shipment-delay-coordination
+
+# Machine-readable record of the worked example in README.md.
+# Source: the delay coordination script of the SCM Ontology Playground
+# simulator. The dialogue is scripted; quantities are read from the
+# simulator's live state at run time.
+# This record is an illustrative example, not Canonical Truth.
+
+scenario:
+  id: WE-SHIP-DELAY-001
+  name: Shipment delay coordination across three companies
+  summary: >
+    A plant-to-DC shipment slips by 1 day. The three companies agree on a
+    reroute from the other plant, capped by shared vehicle capacity,
+    negotiating in their own terms through the canonical layer.
+  item: LD-0900 (liquid laundry detergent refill, 900 g) - the traced item
+    of the simulator; the pattern is item-independent
+
+participants:
+  - id: manufacturer
+    role: Manufacturer (two plants)
+    local_vocabulary: manufacturing terms
+  - id: logistics
+    role: Logistics operator (3PL, operates the distribution centres)
+    local_vocabulary: warehouse and transport terms
+  - id: retailer
+    role: Retailer
+    local_vocabulary: store and shelf terms
+
+vocabulary_mappings:
+  - speaker: logistics
+    local_term: "配車遅延"
+    local_term_en: truck delay
+    canonical: ShipmentDelayed
+    canonical_status: example-level proposal (not in the registry)
+    meaning: A shipment arriving later than planned
+  - speaker: retailer
+    local_term: "棚カバー日数"
+    local_term_en: shelf coverage days
+    canonical: CoverageDays
+    canonical_status: example-level proposal (not in the registry)
+    meaning: How many days the current pace can be sustained
+  - speaker: manufacturer
+    local_term: "出荷可能数"
+    local_term_en: shippable qty
+    canonical: AvailableQuantity
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Quantity that can ship now
+  - speaker: logistics
+    local_term: "配車枠"
+    local_term_en: truck capacity
+    canonical: CapacityConstraint
+    canonical_status: example-level proposal (not in the registry; a
+      runtime utility class of the same name exists in src/)
+    meaning: A cap on what can be carried
+  - speaker: retailer
+    local_term: "棚在庫"
+    local_term_en: shelf stock
+    canonical: ShelfInventory
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Stock on store shelves
+  - speaker: manufacturer
+    local_term: "生産残"
+    local_term_en: production backlog
+    canonical: OnOrderQuantity
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Ordered quantity not yet produced
+
+event:
+  canonical: ShipmentDelayed
+  detail: arrival slips by 1 day on a plant-to-DC lane
+  impact: the affected DC's available stock covers only a few days at the
+    current pace (coverage days computed from live state)
+
+coordination:
+  - step: 1
+    speaker: logistics
+    act: detect and share
+    local_term: "配車遅延"
+    canonical: ShipmentDelayed
+  - step: 2
+    speaker: retailer
+    act: state impact
+    local_term: "棚カバー日数"
+    canonical: CoverageDays
+  - step: 3
+    speaker: manufacturer
+    act: propose countermeasure
+    local_term: "出荷可能数"
+    canonical: AvailableQuantity
+    note: Reroute from the other plant, within shippable quantity, at
+      that lane's lead time
+  - step: 4
+    speaker: logistics
+    act: agree with condition
+    local_term: "配車枠"
+    canonical: CapacityConstraint
+    condition: >
+      The rerouted quantity is capped (min(delayed quantity, 700 units))
+      because the vehicle is shared with other loads
+  - step: 5
+    speaker: retailer
+    act: agree
+    local_term: "棚在庫"
+    canonical: ShelfInventory
+  - step: 6
+    speaker: manufacturer
+    act: agree
+    local_term: "生産残"
+    canonical: OnOrderQuantity
+    note: Confirms the conditioned quantity
+
+consensus:
+  outcome: agreed_with_conditions
+  conditions:
+    - Reroute quantity capped at min(delayed quantity, 700 units) due to
+      shared vehicle capacity
+
+decision_lineage:
+  - stage: snapshot
+    record: "ShipmentDelayed on the plant-to-DC lane; arrival +1 day;
+      DC coverage only a few days at the current pace"
+  - stage: execution
+    record: "Reroute shipment created from the other plant at the
+      conditioned quantity, with that lane's lead time (2-5 days);
+      the delayed shipment continues and arrives 1 day late"
+  - stage: evaluation
+    record: "Observed through arrivals: the rerouted shipment lands
+      after its lead time, the delayed shipment lands 1 day late, and
+      DC cover recovers. The simulator has no separate resolution
+      event for this case, so the lineage closes on observed arrivals"
