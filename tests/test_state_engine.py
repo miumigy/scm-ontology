@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s135_state_engine import (
+from scm_ontology.state_engine import (
     State,
     StateEpistemicStatus,
     StateTransition,

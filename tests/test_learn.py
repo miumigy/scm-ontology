@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s142_learn import (
+from scm_ontology.learn import (
     LearningResult,
     LearningStatus,
     LearningTargetType,

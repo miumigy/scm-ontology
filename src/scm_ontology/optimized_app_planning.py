@@ -36,7 +36,7 @@ from .production_application import (
     ProductionObservation,
     run_production_application,
 )
-from .s138_plan import Plan, PlanStatus, create_plan
+from .plan import Plan, PlanStatus, create_plan
 
 
 class OptimizedAppPlanningError(ValueError):

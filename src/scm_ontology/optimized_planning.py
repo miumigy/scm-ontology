@@ -23,7 +23,7 @@ from .replenishment_application import (
     ReplenishmentObservation,
     run_replenishment_application,
 )
-from .s138_plan import Plan, PlanStatus, create_plan
+from .plan import Plan, PlanStatus, create_plan
 
 
 class OptimizedPlanningError(ValueError):

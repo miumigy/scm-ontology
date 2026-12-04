@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s136_observe import (
+from scm_ontology.observe import (
     Observation,
     ObservationEpistemicStatus,
     record_observation,

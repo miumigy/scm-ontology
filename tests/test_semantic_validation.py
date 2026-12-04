@@ -1,4 +1,4 @@
-from scm_ontology.s129_validation import SemanticModelValidator
+from scm_ontology.semantic_validation import SemanticModelValidator
 
 
 def test_valid_canonical_document_passes() -> None:

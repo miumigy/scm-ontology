@@ -10,7 +10,7 @@ executed period-by-period through the governed loop.
 It composes existing boundaries without introducing new canonical
 semantics:
 
-- `s138_plan.Plan` (and `create_plan`) to represent the plan as a first-class
+- `plan.Plan` (and `create_plan`) to represent the plan as a first-class
   artifact with objectives, constraints, and provenance;
 - the `planning_boundary` concept, surfaced as explicit plan metadata
   (objective and constraint refs) carried by the `Plan`, keeping the
