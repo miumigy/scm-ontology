@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s134_explainability import (
+from scm_ontology.explainability import (
     EvidenceReference,
     EvidenceRole,
     Explanation,

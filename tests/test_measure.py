@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s141_measure import (
+from scm_ontology.measure import (
     MeasurementRecord,
     MeasurementStatus,
     PerformanceAssessment,

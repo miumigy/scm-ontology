@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s138_plan import Plan, PlanStatus, create_plan
+from scm_ontology.plan import Plan, PlanStatus, create_plan
 
 
 def test_plan_preserves_objectives_constraints_and_policy() -> None:

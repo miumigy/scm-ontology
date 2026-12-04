@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s139_decide import (
+from scm_ontology.decide import (
     Decision,
     DecisionDisposition,
     DecisionStatus,

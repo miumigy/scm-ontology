@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s140_execute import (
+from scm_ontology.execute import (
     Action,
     Execution,
     ExecutionStatus,

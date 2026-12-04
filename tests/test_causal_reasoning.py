@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s131_causal_reasoning import (
+from scm_ontology.causal_reasoning import (
     CausalAssessmentResult,
     CausalClaim,
     assess_claim,

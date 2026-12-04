@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s130_reasoning import (
+from scm_ontology.reasoning import (
     Evaluation,
     EvaluationResult,
     evaluate_known,

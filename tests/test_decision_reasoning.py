@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s133_decision_reasoning import (
+from scm_ontology.decision_reasoning import (
     Alternative,
     Decision,
     DecisionEvaluation,

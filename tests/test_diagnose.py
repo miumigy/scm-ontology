@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s137_diagnose import (
+from scm_ontology.diagnose import (
     Diagnosis,
     DiagnosisEpistemicStatus,
     DiagnosticFinding,

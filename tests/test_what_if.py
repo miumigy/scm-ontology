@@ -1,6 +1,6 @@
 import pytest
 
-from scm_ontology.s132_what_if import (
+from scm_ontology.what_if import (
     Intervention,
     ScenarioEpistemicStatus,
     WhatIfScenario,
