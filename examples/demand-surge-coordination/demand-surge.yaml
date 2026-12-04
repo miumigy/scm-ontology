@@ -1,0 +1,122 @@
+ontology: scm-ontology
+version: "0.1"
+fixture: worked-example-demand-surge-coordination
+
+# Machine-readable record of the worked example in README.md.
+# Source: the demand surge coordination script of the SCM Ontology
+# Playground simulator. The dialogue is scripted; quantities are read
+# from the simulator's live state at run time.
+# This record is an illustrative example, not Canonical Truth.
+
+scenario:
+  id: WE-DEMAND-SURGE-001
+  name: Demand surge coordination across three companies
+  summary: >
+    Demand in one retail area jumps to 3.0x normal for 3 days. B2B
+    allocation at the paired DC is released only up to a negotiated cap,
+    so the surge is absorbed without breaking B2B due dates.
+  item: LD-0900 (liquid laundry detergent refill, 900 g) - the traced item
+    of the simulator; the pattern is item-independent
+
+participants:
+  - id: manufacturer
+    role: Manufacturer
+    local_vocabulary: manufacturing terms
+  - id: logistics
+    role: Logistics operator (3PL, operates the distribution centres)
+    local_vocabulary: warehouse and transport terms
+  - id: retailer
+    role: Retailer
+    local_vocabulary: store and shelf terms
+
+vocabulary_mappings:
+  - speaker: retailer
+    local_term: "売行き急増"
+    local_term_en: sales spike
+    canonical: DemandSurge
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Demand temporarily spiking
+  - speaker: logistics
+    local_term: "引当"
+    local_term_en: allocations
+    canonical: AllocatedQuantity
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Stock whose destination is decided
+  - speaker: manufacturer
+    local_term: "生産前倒し"
+    local_term_en: production pull-in
+    canonical: ProductionExpedite
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Moving production earlier in sequence
+  - speaker: retailer
+    local_term: "棚上限"
+    local_term_en: shelf cap
+    canonical: ShelfCapacity
+    canonical_status: example-level proposal (not in the registry)
+    meaning: The maximum a store can hold
+  - speaker: logistics
+    local_term: "引当解放"
+    local_term_en: allocation release
+    canonical: PriorityAllocation
+    canonical_status: example-level proposal (not in the registry)
+    meaning: Allocation routed to the priority recipient
+
+event:
+  canonical: DemandSurge
+  detail: demand at 3.0x normal for 3 days in one retail area
+  impact: store stock in the area runs out in about a day at the surge
+    pace; the paired DC's stock is largely allocated to B2B orders
+
+coordination:
+  - step: 1
+    speaker: retailer
+    act: detect and share
+    local_term: "売行き急増"
+    canonical: DemandSurge
+  - step: 2
+    speaker: logistics
+    act: state constraint
+    local_term: "引当"
+    canonical: AllocatedQuantity
+    note: The DC allocation is committed B2B stock; it cannot all be
+      released
+  - step: 3
+    speaker: manufacturer
+    act: set condition
+    local_term: "生産前倒し"
+    canonical: ProductionExpedite
+    condition: >
+      Releasing allocation up to 300 units keeps B2B due dates intact;
+      production expediting is possible but has no immediate effect
+  - step: 4
+    speaker: retailer
+    act: accept condition and agree
+    local_term: "棚上限"
+    canonical: ShelfCapacity
+    note: Accepts the 300-unit release plus priority allocation, and
+      raises the shelf cap for the 3-day window
+  - step: 5
+    speaker: logistics
+    act: agree
+    local_term: "引当解放"
+    canonical: PriorityAllocation
+
+consensus:
+  outcome: agreed_with_conditions
+  conditions:
+    - Allocation release capped at 300 units so B2B due dates hold
+    - Retailer raises the shelf cap for the 3-day surge window
+
+decision_lineage:
+  - stage: snapshot
+    record: "DemandSurge(x3.0, 3d) in one retail area; store stock
+      about 1 day at the surge pace; paired DC stock largely allocated
+      to B2B"
+  - stage: execution
+    record: "300 allocated units released to available at the paired DC
+      (or fewer, if less is allocated); priority allocation to the
+      surging area; shelf capacity raised (+600) for 3 days"
+  - stage: evaluation
+    record: "The surge window ends after 3 days and the shelf capacity
+      reverts; the release stayed within the recorded condition, so B2B
+      due dates were not traded away for the surge"

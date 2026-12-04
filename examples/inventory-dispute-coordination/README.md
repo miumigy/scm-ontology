@@ -3,6 +3,10 @@
 A worked example of cross-company coordination through the canonical layer,
 taken from the SCM Ontology Playground simulator
 ([live demo](https://miumigy.github.io/scm-ontology/playground/)).
+See also the companion examples:
+[shipment delay](../shipment-delay-coordination/),
+[demand surge](../demand-surge-coordination/),
+[quality hold](../quality-hold-coordination/).
 
 Three companies — a manufacturer, a logistics operator (3PL) and a retailer —
 each keep their own local vocabulary. When a stock discrepancy appears, they
@@ -77,9 +81,11 @@ agreement and is recorded with it.
   **executed for real** against that state (stock moves, arrivals are
   scheduled). It demonstrates translation and consensus recording, not
   agent inference.
-- The example records one event type end to end. The simulator has three
-  further coordination scripts (shipment delay, demand surge, quality hold)
-  that follow the same pattern and can be lifted the same way.
+- This example records one event type end to end. The simulator's three
+  other coordination scripts are lifted the same way in the companion
+  examples: [shipment delay](../shipment-delay-coordination/),
+  [demand surge](../demand-surge-coordination/) and
+  [quality hold](../quality-hold-coordination/).
 
 The machine-readable record of this scenario is in
 [`inventory-dispute.yaml`](inventory-dispute.yaml).
